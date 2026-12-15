@@ -1,0 +1,303 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// =========================================================
+// 1. AKUN PENGGUNA & MULTI-ROLE (RBAC)
+// =========================================================
+
+enum UserRole {
+  SUPER_ADMIN
+  KETUA_UMUM
+  SEKRETARIS_UMUM
+  BENDAHARA_1
+  BENDAHARA_2
+  BIDANG_ORGANISASI
+  BIDANG_PERKADERAN
+  BIDANG_KDI
+  BIDANG_PIP
+  BIDANG_ASBO
+  BIDANG_PKK
+  BIDANG_TI
+  BIDANG_LH
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  username     String    @unique
+  name         String
+  passwordHash String
+  role         UserRole
+  divisionCode String?   // Misal: "ORGANISASI", "PERKADERAN", "PKK", dll.
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  workPrograms     WorkProgram[]
+  archives         ArchiveDocument[]
+  cashTransactions CashTransaction[]
+  kadersCreated    Kader[]
+  divisionRecords  DivisionRecord[]
+  dispositionsSent DispositionNote[] @relation("DispositionAuthor")
+}
+
+// =========================================================
+// 2. DATA CMS PUBLIK (MIGRASI DARI cms-store.json)
+// =========================================================
+
+model CmsSnapshot {
+  key       String   @id // Contoh: "organization_profile", "structure_board", "home_settings"
+  payload   Json
+  updatedAt DateTime @updatedAt
+}
+
+model NewsArticle {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  excerpt     String
+  content     String   @db.Text
+  category    String
+  author      String
+  coverImage  String?
+  publishedAt DateTime @default(now())
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isPublished, publishedAt])
+}
+
+model EventItem {
+  id           String   @id @default(cuid())
+  slug         String   @unique
+  title        String
+  description  String   @db.Text
+  category     String
+  location     String
+  eventDate    String
+  timeRange    String?
+  status       String   @default("UPCOMING") // UPCOMING | ONGOING | DONE
+  posterImage  String?
+  registerLink String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model GalleryAlbum {
+  id          String   @id @default(cuid())
+  title       String
+  eventDate   String
+  description String?
+  coverImage  String
+  driveUrl    String?
+  photos      Json     // Array URL foto dokumentasi
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model BranchPc {
+  id           String      @id @default(cuid())
+  name         String
+  district     String
+  chairperson  String
+  secretary    String?
+  period       String
+  status       String      @default("AKTIF")
+  skNumber     String?
+  skPdfUrl     String?
+  memberCount  Int         @default(0)
+  notes        String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  rantings     RantingPr[]
+}
+
+model RantingPr {
+  id          String   @id @default(cuid())
+  branchPcId  String
+  branchPc    BranchPc @relation(fields: [branchPcId], references: [id], onDelete: Cascade)
+  name        String
+  schoolName  String
+  chairperson String
+  period      String
+  status      String   @default("AKTIF")
+  skNumber    String?
+  skPdfUrl    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([branchPcId])
+}
+
+// =========================================================
+// 3. SISTEM INTERNAL MULTI-ROLE (KETUM, PIMPINAN & 8 BIDANG)
+// =========================================================
+
+enum ProkerStatus {
+  PLANNING
+  IN_PROGRESS
+  COMPLETED
+  ON_HOLD
+}
+
+model WorkProgram {
+  id            String       @id @default(cuid())
+  ownerRole     UserRole
+  title         String
+  description   String       @db.Text
+  targetDate    DateTime?
+  progressPct   Int          @default(0) // 0 - 100
+  status        ProkerStatus @default(PLANNING)
+  budgetPlan    Int?         // Estimasi anggaran (Rupiah)
+  reportSummary String?      @db.Text
+  createdById   String
+  createdBy     User         @relation(fields: [createdById], references: [id])
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([ownerRole, status])
+}
+
+enum DispositionPriority {
+  NORMAL
+  PENTING
+  SEGERA
+}
+
+enum DispositionStatus {
+  BARU
+  DIBACA
+  DITINDAKLANJUTI
+}
+
+// Catatan evaluasi / instruksi dari Ketua Umum ke Pimpinan atau Bidang
+model DispositionNote {
+  id         String              @id @default(cuid())
+  targetRole UserRole
+  subject    String
+  message    String              @db.Text
+  priority   DispositionPriority @default(NORMAL)
+  status     DispositionStatus   @default(BARU)
+  replyNote  String?             @db.Text
+  authorId   String
+  author     User                @relation("DispositionAuthor", fields: [authorId], references: [id])
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+
+  @@index([targetRole, status])
+}
+
+enum ArchiveCategory {
+  SURAT_MASUK
+  SURAT_KELUAR
+  SK_ORGANISASI
+  NOTULENSI
+  PROPOSAL_LPJ
+}
+
+// Modul Khusus Sekretaris Umum: E-Arsip Surat & SK
+model ArchiveDocument {
+  id            String          @id @default(cuid())
+  letterNumber  String
+  title         String
+  category      ArchiveCategory
+  senderOrTo    String          // Pengirim / Tujuan surat
+  documentDate  DateTime
+  fileUrl       String?
+  notes         String?
+  createdById   String
+  createdBy     User            @relation(fields: [createdById], references: [id])
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@index([category, documentDate])
+}
+
+enum CashType {
+  PEMASUKAN
+  PENGELUARAN
+}
+
+enum RabStatus {
+  TERCATAT
+  PENGAJUAN
+  DISETUJUI
+  DITOLAK
+}
+
+// Modul Khusus Bendahara 1 & 2: Buku Kas & RAB
+model CashTransaction {
+  id            String    @id @default(cuid())
+  type          CashType
+  title         String
+  divisionRole  UserRole? // Bidang terkait (opsional)
+  amount        Int       // Nominal dalam Rupiah
+  txDate        DateTime  @default(now())
+  status        RabStatus @default(TERCATAT)
+  receiptUrl    String?
+  notes         String?
+  createdById   String
+  createdBy     User      @relation(fields: [createdById], references: [id])
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([type, txDate])
+}
+
+enum KaderLevel {
+  BELUM_TM
+  TM_1
+  TM_2
+  TM_3
+  PFP_1
+  PFP_2
+}
+
+// Modul Khusus Bidang Perkaderan: Database Anak IPM se-Pemalang
+model Kader {
+  id             String     @id @default(cuid())
+  fullName       String
+  gender         String     // L | P
+  birthYear      Int?
+  phone          String?
+  schoolOrCampus String
+  branchPcName   String     // Asal PC (Kecamatan)
+  rantingPrName  String?    // Asal PR (Sekolah/Desa)
+  cadreLevel     KaderLevel @default(TM_1)
+  joinYear       Int?
+  isActive       Boolean    @default(true)
+  notes          String?
+  createdById    String
+  createdBy      User       @relation(fields: [createdById], references: [id])
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  @@index([branchPcName, cadreLevel])
+}
+
+// Modul Khusus Bidang Lainnya (Organisasi, KDI, PIP, ASBO, PKK, TI, LH)
+model DivisionRecord {
+  id            String   @id @default(cuid())
+  ownerRole     UserRole
+  recordType    String   // Misal: "MATERI_DAKWAH", "OPINI_PIP", "TALENTA_ASBO", "USAHA_PKK", "REQUEST_DESAIN_TI", "AKSI_HIJAU_LH", "MONITORING_PC"
+  title         String
+  summary       String?  @db.Text
+  status        String   @default("AKTIF")
+  attachmentUrl String?
+  metadata      Json?    // Data tambahan spesifik per bidang
+  createdById   String
+  createdBy     User     @relation(fields: [createdById], references: [id])
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([ownerRole, recordType])
+}

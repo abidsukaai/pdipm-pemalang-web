@@ -1,0 +1,122 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-brand-sky: #38bdf8;
+  --color-brand-sky-light: #e0f2fe;
+  --color-brand-ice: #f0f9ff;
+  --color-brand-blue: #0284c7;
+  --color-brand-blue-deep: #0369a1;
+  --color-brand-navy: #0c4a6e;
+  --color-brand-mint: #4ade80;
+  --color-brand-mint-light: #dcfce7;
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+@keyframes wave-slide {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-wave-slow {
+  animation: wave-slide 18s linear infinite;
+}
+
+.animate-wave-medium {
+  animation: wave-slide 13s linear infinite;
+}
+
+.animate-wave-fast {
+  animation: wave-slide 9s linear infinite;
+}
+
+@keyframes footer-glow-diagonal {
+  0% {
+    transform: translate(-35%, -45%) scale(0.9);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.7;
+  }
+  55% {
+    opacity: 0.85;
+  }
+  85% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate(115%, 95%) scale(1.25);
+    opacity: 0;
+  }
+}
+
+.animate-footer-glow-primary {
+  animation: footer-glow-diagonal 11s ease-in-out infinite;
+}
+
+.animate-footer-glow-secondary {
+  animation: footer-glow-diagonal 11s ease-in-out 5.5s infinite;
+}
+
+/* Animasi Elemen Berputar Halus (60fps GPU) */
+@keyframes spin-smooth {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes spin-smooth-reverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+.animate-spin-gear {
+  animation: spin-smooth 14s linear infinite;
+}
+
+.animate-spin-gear-reverse {
+  animation: spin-smooth-reverse 10s linear infinite;
+}
+
+.animate-spin-starburst {
+  animation: spin-smooth 18s linear infinite;
+}
+
+/* Animasi Pita Berjalan Halus (Infinite Marquee) */
+@keyframes marquee-scroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 26s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
