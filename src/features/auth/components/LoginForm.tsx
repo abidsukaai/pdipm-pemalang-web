@@ -137,6 +137,8 @@ export function LoginForm() {
                 <img
                   src="/images/brand/logo-ipm.png"
                   alt="Logo PD IPM Pemalang"
+                  width={44}
+                  height={44}
                   onError={() => setLogoError(true)}
                   className="h-full w-full object-contain"
                 />
@@ -187,7 +189,7 @@ export function LoginForm() {
                   required
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="superadmin / ketum / bidang_perkaderan"
+                  placeholder="Masukkan username atau email"
                   className="w-full rounded-2xl border-2 border-sky-200 bg-brand-ice/60 py-3 pr-4 pl-11 text-sm font-bold text-[#0c4a6e] placeholder:text-slate-400 focus:border-[#0c4a6e] focus:bg-white focus:outline-none"
                 />
               </div>
