@@ -336,7 +336,7 @@ export function HeroAndGreeting({
                         <span className="h-2 w-2 rounded-full border-[1.5px] border-[#0c4a6e] bg-brand-mint sm:h-3 sm:w-3 sm:border-2" />
                       </div>
                       <div className="rounded-full border-2 border-[#0c4a6e] bg-white px-2.5 py-0.5 text-[9px] font-black text-[#0c4a6e] sm:px-3 sm:text-[10px]">
-                        pdipmpemalang.or.id
+                        ipmpemalang.web.id
                       </div>
                       <span className="h-2 w-2 rounded-full border-2 border-[#0c4a6e] bg-brand-sky sm:h-2.5 sm:w-2.5" />
                     </div>

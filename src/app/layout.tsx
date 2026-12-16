@@ -11,11 +11,11 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 
 function getSiteUrl(): URL {
   const raw =
-    process.env.NEXT_PUBLIC_APP_URL?.trim() || "https://ipmpemalang.vercel.app";
+    process.env.NEXT_PUBLIC_APP_URL?.trim() || "https://ipmpemalang.web.id";
   try {
     return new URL(raw);
   } catch {
-    return new URL("https://ipmpemalang.vercel.app");
+    return new URL("https://ipmpemalang.web.id");
   }
 }
 

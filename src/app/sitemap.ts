@@ -4,7 +4,7 @@ import { getPublicEvents, getPublicNews } from "@/features/admin/cms-public";
 
 function getSiteUrl(): string {
   const raw =
-    process.env.NEXT_PUBLIC_APP_URL?.trim() || "https://ipmpemalang.vercel.app";
+    process.env.NEXT_PUBLIC_APP_URL?.trim() || "https://ipmpemalang.web.id";
   return raw.replace(/\/+$/, "");
 }
 

@@ -519,7 +519,7 @@ export function AdminUsersManager({
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="perkaderan@pdipmpemalang.or.id"
+                    placeholder="perkaderan@ipmpemalang.web.id"
                     className="w-full rounded-xl border-2 border-sky-200 px-3.5 py-2.5 text-sm font-bold text-[#0c4a6e] focus:border-[#0c4a6e] focus:outline-none"
                   />
                 </div>
