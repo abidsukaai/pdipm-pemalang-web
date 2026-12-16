@@ -484,12 +484,8 @@ export function StructurePageView({
               >
                 <StructurePosterCard
                   backdropText={bidang.backdropText}
-                  bottomLabel={bidang.shortTitle}
-                  subLabel={
-                    bidang.fullName !== bidang.shortTitle
-                      ? bidang.fullName
-                      : "PD IPM Pemalang"
-                  }
+                  bottomLabel={bidang.ketuaBidang || bidang.shortTitle}
+                  subLabel={bidang.shortTitle}
                   orderBadge={bidang.order}
                   photoPath={bidang.photoPath}
                   accent={bidang.accent}
@@ -547,7 +543,11 @@ export function StructurePageView({
                   ) : (
                     <StructurePosterCard
                       backdropText={activeModal.data.backdropText}
-                      bottomLabel={activeModal.data.shortTitle}
+                      bottomLabel={
+                        activeModal.data.ketuaBidang ||
+                        activeModal.data.shortTitle
+                      }
+                      subLabel={activeModal.data.shortTitle}
                       orderBadge={activeModal.data.order}
                       photoPath={activeModal.data.photoPath}
                       accent={activeModal.data.accent}
