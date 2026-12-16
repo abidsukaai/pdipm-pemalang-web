@@ -25,7 +25,7 @@ export interface CoreValueItem {
 export const ORGANIZATION_PROFILE = {
   shortName: "PD IPM Pemalang",
   officialName: "Pimpinan Daerah Ikatan Pelajar Muhammadiyah Kabupaten Pemalang",
-  period: "Periode 2025–2027",
+  period: "Periode 2026–2028",
   tagline: "#PelajarHarmoni",
   motto: "Nuun Walqolami Wamaa Yasthuruun",
   mottoMeaning: "Demi pena dan apa yang mereka tuliskan (QS. Al-Qalam: 1)",
@@ -37,7 +37,7 @@ export const ORGANIZATION_PROFILE = {
   greetingIntro:
     "Website resmi ini hadir sebagai ruang informasi terbuka, dokumentasi gerak, dan rumah kolaborasi bagi seluruh pelajar Muhammadiyah di Kabupaten Pemalang.",
   greetingQuote:
-    "Pelajar Harmoni hadir untuk membangun generasi yang ==unggul dalam ilmu==, ==harmonis dalam gerak==, dan ==berani berkarya untuk Pemalang==. Semangat itu yang kami bawa dalam kepemimpinan periode 2025–2027.",
+    "Pelajar Harmoni hadir untuk membangun generasi yang ==unggul dalam ilmu==, ==harmonis dalam gerak==, dan ==berani berkarya untuk Pemalang==. Semangat itu yang kami bawa dalam kepemimpinan periode 2026–2028.",
   greetingPillars: [
     {
       id: "ilmu",
@@ -64,7 +64,7 @@ export const ORGANIZATION_PROFILE = {
   historyIntro: [
     "Ikatan Pelajar Muhammadiyah (IPM) merupakan organisasi otonom Muhammadiyah yang berdiri sejak 18 Juli 1961 sebagai wadah dakwah, pengkaderan, dan pengembangan potensi pelajar Islam berkemajuan.",
     "Di Kabupaten Pemalang, Pimpinan Daerah Ikatan Pelajar Muhammadiyah (PD IPM) Pemalang tumbuh beriringan dengan berkembangnya sekolah-sekolah Muhammadiyah dan semangat kader pelajar di tingkat kecamatan (PC) hingga sekolah dan desa (PR).",
-    "Memasuki periode 2025–2027, PD IPM Pemalang mengusung gagasan #PelajarHarmoni — menghadirkan gerakan pelajar yang hangat, kolaboratif, adaptif terhadap teknologi, serta tetap berakar kuat pada nilai keislaman dan keilmuan.",
+    "Memasuki periode 2026–2028, PD IPM Pemalang mengusung gagasan #PelajarHarmoni — menghadirkan gerakan pelajar yang hangat, kolaboratif, adaptif terhadap teknologi, serta tetap berakar kuat pada nilai keislaman dan keilmuan.",
   ],
   vision:
     "Terwujudnya pelajar Kabupaten Pemalang yang berilmu, berakhlak mulia, kreatif, dan harmonis dalam kolaborasi gerakan untuk kemajuan umat serta daerah.",
@@ -119,7 +119,7 @@ export const ORGANIZATION_PROFILE = {
     },
     {
       id: "era-3",
-      era: "Era 2025–2027",
+      era: "Era 2026–2028",
       title: "Transformasi Digital & Semangat #PelajarHarmoni",
       summary:
         "Fokus pada kolaborasi lintas 8 bidang, keterbukaan informasi melalui portal digital resmi, serta pendampingan kreatif bagi seluruh PC dan PR se-Pemalang.",

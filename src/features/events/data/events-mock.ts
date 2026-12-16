@@ -170,9 +170,9 @@ export const EVENTS_DATA: EventItem[] = [
     location: "Pendopo Kabupaten / Gedung Dakwah Muhammadiyah Pemalang",
     participantsTarget: "Jajaran Pengurus PD IPM, PDM, Ortom, & Tamu Undangan",
     summary:
-      "Seremonial pelantikan resmi jajaran PD IPM Kabupaten Pemalang Periode 2025–2027 yang menandai dimulainya gerak kolaborasi #PelajarHarmoni.",
+      "Seremonial pelantikan resmi jajaran PD IPM Kabupaten Pemalang Periode 2026–2028 yang menandai dimulainya gerak kolaborasi #PelajarHarmoni.",
     rundownHighlights: [
-      "Prosesi Pelantikan Pimpinan Daerah Periode 2025–2027",
+      "Prosesi Pelantikan Pimpinan Daerah Periode 2026–2028",
       "Pidato Iftitah Ketua Umum PD IPM Pemalang",
       "Dialog Kepemudaan Bersama Tokoh Daerah",
     ],

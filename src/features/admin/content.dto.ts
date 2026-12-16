@@ -412,7 +412,7 @@ export function validateStructureSection(raw: unknown): StructureSectionData {
       period:
         typeof item.period === "string" && item.period.trim()
           ? item.period.trim()
-          : "Periode 2025–2027",
+          : "Periode 2026–2028",
       accent,
       ornamentType: defaultOrnament,
       tagline:
@@ -604,7 +604,7 @@ export function validateBranchesList(raw: unknown): CabangItem[] {
         period:
           typeof prRec.period === "string" && prRec.period.trim()
             ? prRec.period.trim()
-            : "Periode 2025–2026",
+            : "Periode 2026–2028",
         address:
           typeof prRec.address === "string" && prRec.address.trim()
             ? prRec.address.trim()
@@ -645,7 +645,7 @@ export function validateBranchesList(raw: unknown): CabangItem[] {
       skPeriod:
         typeof r.skPeriod === "string" && r.skPeriod.trim()
           ? r.skPeriod.trim()
-          : "Periode 2025–2027",
+          : "Periode 2026–2028",
       skFileUrl:
         typeof r.skFileUrl === "string" && r.skFileUrl.trim()
           ? r.skFileUrl.trim()

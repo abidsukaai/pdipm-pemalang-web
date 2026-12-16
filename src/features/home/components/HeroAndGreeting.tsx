@@ -52,7 +52,7 @@ const SPRING = {
 };
 
 const DEFAULT_QUOTE_TEXT =
-  "Pelajar Harmoni hadir untuk membangun generasi yang ==unggul dalam ilmu==, ==harmonis dalam gerak==, dan ==berani berkarya untuk Pemalang==. Semangat itu yang kami bawa dalam kepemimpinan periode 2025–2027.";
+  "Pelajar Harmoni hadir untuk membangun generasi yang ==unggul dalam ilmu==, ==harmonis dalam gerak==, dan ==berani berkarya untuk Pemalang==. Semangat itu yang kami bawa dalam kepemimpinan periode 2026–2028.";
 
 function renderHighlightedQuote(rawQuote: string) {
   const parts = rawQuote.split(/(==[^=]+==)/g);

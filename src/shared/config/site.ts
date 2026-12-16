@@ -13,11 +13,11 @@ export const SITE_CONFIG = {
   name: "PD IPM Pemalang",
   fullName: "Pimpinan Daerah Ikatan Pelajar Muhammadiyah Kabupaten Pemalang",
   tagline: "Pelajar Harmoni",
-  period: "Periode 2025–2027",
+  period: "Periode 2026–2028",
   address: "Gedung Dakwah Muhammadiyah Kab. Pemalang, Jawa Tengah",
   email: "pdipmpemalang@gmail.com",
-  instagram: "https://instagram.com/pdipmpemalang",
-  tiktok: "https://tiktok.com/@pdipmpemalang",
+  instagram: "https://instagram.com/pd.ipmpemalang",
+  tiktok: "https://tiktok.com/@ipmpemalang",
   youtube: "https://youtube.com/@pdipmpemalang",
 } as const;
 

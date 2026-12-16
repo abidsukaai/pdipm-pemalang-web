@@ -159,7 +159,7 @@ export function EventsPageView({
                 <span>Kalender Gerakan</span>
               </span>
               <span className="rounded-full border border-white/40 bg-white/15 px-3.5 py-1 text-xs font-extrabold text-white backdrop-blur-md">
-                Periode 2025–2027
+                Periode 2026–2028
               </span>
             </div>
 

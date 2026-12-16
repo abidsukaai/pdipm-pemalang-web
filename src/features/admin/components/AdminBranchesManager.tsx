@@ -48,8 +48,8 @@ function createEmptyCabang(): CabangItem {
     status: "Aktif",
     sekretariat: "Gedung Dakwah Muhammadiyah Kab. Pemalang",
     whatsapp: "6281234567890",
-    skNumber: "001-KEP/B.1-XIII/PD IPM-PML/2025",
-    skPeriod: "Periode 2025–2027",
+    skNumber: "001-KEP/B.1-XIII/PD IPM-PML/2026",
+    skPeriod: "Periode 2026–2028",
     skFileUrl: "",
     bph: createEmptyOfficers("PC IPM"),
     rantings: [],
@@ -61,7 +61,7 @@ function createEmptyRanting(): RantingItem {
     id: "",
     name: "",
     baseType: "Sekolah",
-    period: "Periode 2025–2026",
+    period: "Periode 2026–2028",
     address: "Kabupaten Pemalang",
     whatsapp: "",
     catatanSingkat: "",
@@ -710,7 +710,7 @@ export function AdminBranchesManager() {
                       onChange={(e) =>
                         setPcForm({ ...pcForm, skPeriod: e.target.value })
                       }
-                      placeholder="Periode 2025–2027"
+                      placeholder="Periode 2026–2028"
                       className="w-full rounded-xl border border-sky-200 bg-white px-3 py-2 text-xs font-bold text-[#0c4a6e]"
                     />
                   </div>

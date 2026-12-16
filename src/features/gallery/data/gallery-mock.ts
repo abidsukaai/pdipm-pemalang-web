@@ -14,7 +14,7 @@ export const GALLERY_DRIVE_URL = "";
 export const GALLERY_PHOTOS: GalleryPhotoItem[] = [
   {
     id: "gal-01",
-    title: "Pelantikan PD IPM Pemalang Periode 2025–2027",
+    title: "Pelantikan PD IPM Pemalang Periode 2026–2028",
     dateLabel: "15 November 2026",
     location: "Gedung Dakwah Muhammadiyah Pemalang",
     caption:

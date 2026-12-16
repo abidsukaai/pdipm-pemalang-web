@@ -184,7 +184,7 @@ export function AdminOverviewView({ admin, stats }: AdminOverviewViewProps) {
             Ringkasan Data
           </h3>
           <span className="rounded-full border border-sky-200 bg-white px-3 py-1 text-[11px] font-extrabold text-[#0c4a6e] shadow-2xs">
-            Periode 2025–2027
+            Periode 2026–2028
           </span>
         </div>
 

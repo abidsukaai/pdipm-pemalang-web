@@ -6,7 +6,7 @@ import { StructurePageView } from "@/features/profile/components/StructurePageVi
 export const metadata: Metadata = {
   title: "Struktur Pimpinan Daerah",
   description:
-    "Susunan Pimpinan Harian dan 8 Bidang PD IPM Kabupaten Pemalang Periode 2025–2027.",
+    "Susunan Pimpinan Harian dan 8 Bidang PD IPM Kabupaten Pemalang Periode 2026–2028.",
 };
 
 async function LiveStructureContent() {

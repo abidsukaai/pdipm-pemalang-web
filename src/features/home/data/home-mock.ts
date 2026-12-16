@@ -67,7 +67,7 @@ export const CHAIRMAN_GREETING = {
   hashtag: "#PelajarHarmoni",
   name: "KETUA UMUM PD IPM PEMALANG",
   roleBadge: "Ketua Umum",
-  periodBadge: "Periode 2025–2027",
+  periodBadge: "Periode 2026–2028",
   photoPath: "/images/ketum/ketua-umum.png",
   introText:
     "Website resmi ini hadir sebagai ruang informasi terbuka, dokumentasi gerak, dan rumah kolaborasi bagi seluruh pelajar Muhammadiyah di Kabupaten Pemalang.",
@@ -138,7 +138,7 @@ export const LATEST_ARTICLES: HomeArticleItem[] = [
     publishedAt: "12 Desember 2026",
     readTime: "4 menit baca",
     excerpt:
-      "Langkah strategis periode 2025–2027 difokuskan pada pendampingan aktif ranting sekolah, literasi digital, dan dakwah kreatif pelajar.",
+      "Langkah strategis periode 2026–2028 difokuskan pada pendampingan aktif ranting sekolah, literasi digital, dan dakwah kreatif pelajar.",
     accentFrom: "from-brand-blue-deep",
     accentTo: "to-brand-sky",
   },
@@ -171,7 +171,7 @@ export const LATEST_ARTICLES: HomeArticleItem[] = [
 export const GALLERY_HIGHLIGHTS: HomeGalleryItem[] = [
   {
     id: "gal-1",
-    title: "Pelantikan PD IPM Pemalang Periode 2025–2027",
+    title: "Pelantikan PD IPM Pemalang Periode 2026–2028",
     album: "Seremonial & Organisasi",
     dateLabel: "November 2026",
     caption:

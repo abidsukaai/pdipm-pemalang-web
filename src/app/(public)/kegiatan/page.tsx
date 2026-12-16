@@ -6,7 +6,7 @@ import { EventsPageView } from "@/features/events/components/EventsPageView";
 export const metadata: Metadata = {
   title: "Agenda & Kegiatan",
   description:
-    "Jadwal kegiatan, perkaderan, kajian, dan agenda resmi PD IPM Kabupaten Pemalang Periode 2025–2027.",
+    "Jadwal kegiatan, perkaderan, kajian, dan agenda resmi PD IPM Kabupaten Pemalang Periode 2026–2028.",
 };
 
 async function LiveEventsContent() {
