@@ -58,17 +58,17 @@ export const CABANG_DATA: CabangItem[] = [
       {
         role: "Ketua",
         name: "Muhammad Rizki Pratama",
-        photoPath: "/images/pc/pemalang-ketua.png",
+        photoPath: "",
       },
       {
         role: "Sekretaris",
         name: "Naila Azkia Rahmawati",
-        photoPath: "/images/pc/pemalang-sekretaris.png",
+        photoPath: "",
       },
       {
         role: "Bendahara",
         name: "Siti Rahma Aulia",
-        photoPath: "/images/pc/pemalang-bendahara.png",
+        photoPath: "",
       },
     ],
     rantings: [
@@ -85,17 +85,17 @@ export const CABANG_DATA: CabangItem[] = [
           {
             role: "Ketua",
             name: "Fajar Ramadhan",
-            photoPath: "/images/pr/smam1-ketua.png",
+            photoPath: "",
           },
           {
             role: "Sekretaris",
             name: "Aisyah Nurul Hidayah",
-            photoPath: "/images/pr/smam1-sekretaris.png",
+            photoPath: "",
           },
           {
             role: "Bendahara",
             name: "Salma Khairani",
-            photoPath: "/images/pr/smam1-bendahara.png",
+            photoPath: "",
           },
         ],
       },

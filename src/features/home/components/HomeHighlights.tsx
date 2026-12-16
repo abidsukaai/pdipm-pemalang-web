@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -112,6 +112,18 @@ export function HomeHighlights({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
+  useEffect(() => {
+    if (!selectedEvent && !selectedPhoto) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSelectedEvent(null);
+        setSelectedPhoto(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedEvent, selectedPhoto]);
+
   const markImageFailed = (id: string) => {
     setFailedImages((prev) => ({ ...prev, [id]: true }));
   };
@@ -133,6 +145,17 @@ export function HomeHighlights({
   const sideArticles = headlineArticle
     ? initialArticles.filter((a) => a.id !== headlineArticle.id).slice(0, 2)
     : [];
+
+  const headlineImageUrl =
+    headlineArticle?.imageUrl?.trim() &&
+    !failedImages[`news-${headlineArticle.id}`]
+      ? headlineArticle.imageUrl.trim()
+      : "";
+
+  const selectedPhotoUrl =
+    selectedPhoto?.imageUrl?.trim() && !failedImages[selectedPhoto.id]
+      ? selectedPhoto.imageUrl.trim()
+      : "";
 
   return (
     <div className="space-y-10 pb-8 sm:space-y-16">
@@ -162,7 +185,11 @@ export function HomeHighlights({
                 </h2>
               </div>
 
-              <motion.div whileHover={{ x: 3 }} transition={SPRING} className="shrink-0">
+              <motion.div
+                whileHover={{ x: 3 }}
+                transition={SPRING}
+                className="shrink-0"
+              >
                 <Link
                   href="/kegiatan"
                   className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-3.5 py-2 text-[11px] font-extrabold text-white backdrop-blur-md transition-colors hover:bg-white hover:text-[#0c4a6e] sm:gap-2 sm:px-5 sm:py-2.5 sm:text-xs"
@@ -270,7 +297,11 @@ export function HomeHighlights({
             </h2>
           </div>
 
-          <motion.div whileHover={{ x: 3 }} transition={SPRING} className="shrink-0">
+          <motion.div
+            whileHover={{ x: 3 }}
+            transition={SPRING}
+            className="shrink-0"
+          >
             <Link
               href="/berita"
               className="inline-flex items-center gap-1 text-xs font-extrabold text-brand-blue hover:text-brand-blue-deep sm:gap-1.5 sm:text-sm"
@@ -302,22 +333,30 @@ export function HomeHighlights({
                 href={`/berita#${headlineArticle.slug}`}
                 className="relative flex min-h-[260px] h-full flex-col justify-end p-4 text-white sm:min-h-[420px] sm:p-8 lg:min-h-[500px]"
               >
-                {/* Latar Foto Sampul / Gradasi Cadangan */}
+                {/* Latar Foto Sampul / Gradasi Gelap Cadangan */}
                 <div className="absolute inset-0">
-                  {headlineArticle.imageUrl &&
-                  !failedImages[`news-${headlineArticle.id}`] ? (
+                  {headlineImageUrl ? (
                     <img
-                      src={headlineArticle.imageUrl}
+                      src={headlineImageUrl}
                       alt={headlineArticle.title}
-                      onError={() => markImageFailed(`news-${headlineArticle.id}`)}
+                      loading="lazy"
+                      decoding="async"
+                      onError={() =>
+                        markImageFailed(`news-${headlineArticle.id}`)
+                      }
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                   ) : (
-                    <div
-                      className={`h-full w-full bg-gradient-to-br ${headlineArticle.accentFrom} ${headlineArticle.accentTo}`}
-                    />
+                    <div className="relative h-full w-full bg-[#0c4a6e] bg-gradient-to-br from-[#0369a1] via-[#0c4a6e] to-[#082f49]">
+                      {headlineArticle.accentFrom && headlineArticle.accentTo ? (
+                        <div
+                          className={`absolute inset-0 bg-gradient-to-br ${headlineArticle.accentFrom} ${headlineArticle.accentTo} opacity-75`}
+                        />
+                      ) : null}
+                      <div className="absolute inset-0 bg-[#06263a]/45" />
+                    </div>
                   )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#06263a]/95 via-[#06263a]/55 to-black/15" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#06263a]/95 via-[#06263a]/60 to-[#06263a]/20" />
                 </div>
 
                 {/* Konten Overlay */}
@@ -367,9 +406,12 @@ export function HomeHighlights({
                 }`}
               >
                 {sideArticles.map((article, idx) => {
-                  const showPhoto = Boolean(
-                    article.imageUrl && !failedImages[`news-${article.id}`]
-                  );
+                  const articleImageUrl =
+                    article.imageUrl?.trim() &&
+                    !failedImages[`news-${article.id}`]
+                      ? article.imageUrl.trim()
+                      : "";
+
                   return (
                     <motion.article
                       key={article.id}
@@ -385,21 +427,28 @@ export function HomeHighlights({
                         className="relative flex min-h-[175px] h-full flex-col justify-end p-3 text-white sm:min-h-[230px] sm:p-6"
                       >
                         <div className="absolute inset-0">
-                          {showPhoto ? (
+                          {articleImageUrl ? (
                             <img
-                              src={article.imageUrl}
+                              src={articleImageUrl}
                               alt={article.title}
+                              loading="lazy"
+                              decoding="async"
                               onError={() =>
                                 markImageFailed(`news-${article.id}`)
                               }
                               className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                             />
                           ) : (
-                            <div
-                              className={`h-full w-full bg-gradient-to-br ${article.accentFrom} ${article.accentTo}`}
-                            />
+                            <div className="relative h-full w-full bg-[#0c4a6e] bg-gradient-to-br from-[#0369a1] via-[#0c4a6e] to-[#082f49]">
+                              {article.accentFrom && article.accentTo ? (
+                                <div
+                                  className={`absolute inset-0 bg-gradient-to-br ${article.accentFrom} ${article.accentTo} opacity-75`}
+                                />
+                              ) : null}
+                              <div className="absolute inset-0 bg-[#06263a]/45" />
+                            </div>
                           )}
-                          <div className="absolute inset-0 bg-gradient-to-t from-[#06263a]/95 via-[#06263a]/55 to-black/15" />
+                          <div className="absolute inset-0 bg-gradient-to-t from-[#06263a]/95 via-[#06263a]/60 to-[#06263a]/20" />
                         </div>
 
                         <div className="relative z-10">
@@ -409,7 +458,9 @@ export function HomeHighlights({
 
                           <p className="mt-1.5 flex flex-wrap items-center gap-1 text-[10px] font-extrabold text-amber-300 sm:mt-2.5 sm:gap-2 sm:text-[11px]">
                             <span>{article.publishedAt}</span>
-                            <span className="hidden text-white/50 sm:inline">•</span>
+                            <span className="hidden text-white/50 sm:inline">
+                              •
+                            </span>
                             <span className="hidden items-center gap-1 text-sky-200 sm:inline-flex">
                               <Clock className="h-3 w-3" />
                               {article.readTime}
@@ -445,7 +496,11 @@ export function HomeHighlights({
             </h2>
           </div>
 
-          <motion.div whileHover={{ x: 3 }} transition={SPRING} className="shrink-0">
+          <motion.div
+            whileHover={{ x: 3 }}
+            transition={SPRING}
+            className="shrink-0"
+          >
             <Link
               href="/galeri"
               className="inline-flex items-center gap-1 text-xs font-extrabold text-brand-blue hover:text-brand-blue-deep sm:gap-1.5 sm:text-sm"
@@ -459,7 +514,9 @@ export function HomeHighlights({
 
         <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
           {initialGallery.map((item, idx) => {
-            const showPhoto = Boolean(item.imageUrl && !failedImages[item.id]);
+            const photoUrl = item.imageUrl?.trim() ?? "";
+            const showPhoto = Boolean(photoUrl && !failedImages[item.id]);
+
             return (
               <motion.button
                 key={item.id}
@@ -474,22 +531,27 @@ export function HomeHighlights({
                 className="group relative cursor-pointer overflow-hidden rounded-2xl text-left shadow-md sm:rounded-3xl"
               >
                 <div
-                  className={`relative flex aspect-[4/3] w-full flex-col justify-between overflow-hidden bg-gradient-to-br p-3 text-white sm:p-5 ${item.gradient}`}
+                  className={`relative flex aspect-[4/3] w-full flex-col justify-between overflow-hidden bg-[#0c4a6e] bg-gradient-to-br p-3 text-white sm:p-5 ${item.gradient}`}
                 >
                   {showPhoto && (
-                    <>
-                      <img
-                        src={item.imageUrl}
-                        alt={item.title}
-                        onError={() => markImageFailed(item.id)}
-                        className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#082f49]/90 via-[#082f49]/25 to-transparent"
-                      />
-                    </>
+                    <img
+                      src={photoUrl}
+                      alt={item.title}
+                      loading="lazy"
+                      decoding="async"
+                      onError={() => markImageFailed(item.id)}
+                      className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
                   )}
+
+                  <div
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute inset-0 bg-gradient-to-t ${
+                      showPhoto
+                        ? "from-[#082f49]/90 via-[#082f49]/25 to-transparent"
+                        : "from-[#082f49]/75 via-[#082f49]/15 to-transparent"
+                    }`}
+                  />
 
                   <div className="relative z-10 flex justify-end">
                     <span className="flex h-6 w-6 items-center justify-center rounded-full border border-white/40 bg-white/20 text-white backdrop-blur-md transition-transform group-hover:scale-110 sm:h-8 sm:w-8">
@@ -525,6 +587,9 @@ export function HomeHighlights({
             className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
           >
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="home-event-modal-title"
               initial={{ opacity: 0, scale: 0.88, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 12 }}
@@ -546,7 +611,10 @@ export function HomeHighlights({
                     <X className="h-4 w-4" />
                   </button>
                 </div>
-                <h3 className="mt-4 text-lg font-extrabold leading-snug sm:text-xl">
+                <h3
+                  id="home-event-modal-title"
+                  className="mt-4 text-lg font-extrabold leading-snug sm:text-xl"
+                >
                   {selectedEvent.title}
                 </h3>
               </div>
@@ -611,6 +679,9 @@ export function HomeHighlights({
             className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
           >
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="home-gallery-modal-title"
               initial={{ opacity: 0, scale: 0.88, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 12 }}
@@ -619,22 +690,25 @@ export function HomeHighlights({
               className="w-full max-w-xl overflow-hidden rounded-3xl border border-white/25 bg-white shadow-2xl"
             >
               <div
-                className={`relative flex aspect-[16/10] w-full flex-col justify-between overflow-hidden bg-gradient-to-br p-5 text-white sm:p-6 ${selectedPhoto.gradient}`}
+                className={`relative flex aspect-[16/10] w-full flex-col justify-between overflow-hidden bg-[#0c4a6e] bg-gradient-to-br p-5 text-white sm:p-6 ${selectedPhoto.gradient}`}
               >
-                {selectedPhoto.imageUrl && !failedImages[selectedPhoto.id] && (
-                  <>
-                    <img
-                      src={selectedPhoto.imageUrl}
-                      alt={selectedPhoto.title}
-                      onError={() => markImageFailed(selectedPhoto.id)}
-                      className="absolute inset-0 h-full w-full object-cover"
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#082f49]/85 via-[#082f49]/20 to-black/25"
-                    />
-                  </>
+                {selectedPhotoUrl && (
+                  <img
+                    src={selectedPhotoUrl}
+                    alt={selectedPhoto.title}
+                    onError={() => markImageFailed(selectedPhoto.id)}
+                    className="absolute inset-0 h-full w-full object-cover"
+                  />
                 )}
+
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-0 bg-gradient-to-t ${
+                    selectedPhotoUrl
+                      ? "from-[#082f49]/85 via-[#082f49]/20 to-black/25"
+                      : "from-[#082f49]/75 via-[#082f49]/15 to-transparent"
+                  }`}
+                />
 
                 <div className="relative z-10 flex items-center justify-between gap-2">
                   {selectedPhoto.location ? (
@@ -659,7 +733,10 @@ export function HomeHighlights({
                   <p className="text-xs font-bold text-sky-100">
                     {selectedPhoto.dateLabel}
                   </p>
-                  <h3 className="mt-1 text-lg font-extrabold sm:text-xl">
+                  <h3
+                    id="home-gallery-modal-title"
+                    className="mt-1 text-lg font-extrabold sm:text-xl"
+                  >
                     {selectedPhoto.title}
                   </h3>
                 </div>

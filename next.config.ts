@@ -2,6 +2,10 @@ import type { NextConfig } from "next";
 
 const isProd = process.env.NODE_ENV === "production";
 
+const siteOrigin = (
+  process.env.NEXT_PUBLIC_APP_URL?.trim() || "https://ipmpemalang.vercel.app"
+).replace(/\/+$/, "");
+
 const cspDirectives = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`,
@@ -31,6 +35,7 @@ const securityHeaders = [
 
 const privateRouteHeaders = [
   { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+  { key: "Access-Control-Allow-Origin", value: siteOrigin },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
 ];

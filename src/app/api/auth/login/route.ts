@@ -22,27 +22,49 @@ export async function POST(request: Request) {
 
     const body = await request.json().catch(() => null);
     const credentials = parseLoginInput(body);
+    const normalizedIdentifier = credentials.email.trim().toLowerCase();
 
     const ip = getClientIp(request);
-    const rateKey = `login:${ip}:${credentials.email}`;
-    const limit = checkRateLimit(rateKey, {
-      maxAttempts: 5,
+
+    // 1. Batasi percobaan menyeluruh per IP (cegah password spraying lintas akun)
+    const ipRateKey = `login:ip:${ip}`;
+    const ipLimit = checkRateLimit(ipRateKey, {
+      maxAttempts: 20,
       windowMs: 15 * 60 * 1000,
     });
 
-    if (!limit.allowed) {
+    if (!ipLimit.allowed) {
       throw new RateLimitError(
-        limit.retryAfterSec,
-        `Terlalu banyak percobaan login gagal. Silakan tunggu sekitar ${Math.ceil(
-          limit.retryAfterSec / 60
+        ipLimit.retryAfterSec,
+        `Terlalu banyak percobaan login dari perangkat ini. Silakan tunggu sekitar ${Math.ceil(
+          ipLimit.retryAfterSec / 60
         )} menit sebelum mencoba lagi.`
       );
     }
 
-    const { user, token } = await authService.authenticate(credentials);
+    // 2. Batasi percobaan spesifik per IP + akun
+    const accountRateKey = `login:${ip}:${normalizedIdentifier}`;
+    const accountLimit = checkRateLimit(accountRateKey, {
+      maxAttempts: 5,
+      windowMs: 15 * 60 * 1000,
+    });
 
-    // Reset counter jika login sukses
-    resetRateLimit(rateKey);
+    if (!accountLimit.allowed) {
+      throw new RateLimitError(
+        accountLimit.retryAfterSec,
+        `Terlalu banyak percobaan login gagal. Silakan tunggu sekitar ${Math.ceil(
+          accountLimit.retryAfterSec / 60
+        )} menit sebelum mencoba lagi.`
+      );
+    }
+
+    const { user, token } = await authService.authenticate({
+      ...credentials,
+      email: normalizedIdentifier,
+    });
+
+    // Reset counter akun jika login sukses
+    resetRateLimit(accountRateKey);
     await setSessionCookie(token);
 
     const roleMeta = getRoleMeta(user.role);
@@ -56,12 +78,19 @@ export async function POST(request: Request) {
       duration_ms: Date.now() - startTime,
     });
 
-    return NextResponse.json({
-      user,
-      roleMeta,
-      redirectTo,
-      message: `Login berhasil sebagai ${roleMeta.label}.`,
-    });
+    return NextResponse.json(
+      {
+        user,
+        roleMeta,
+        redirectTo,
+        message: `Login berhasil sebagai ${roleMeta.label}.`,
+      },
+      {
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      }
+    );
   } catch (error) {
     return handleRouteError(error, requestId);
   }

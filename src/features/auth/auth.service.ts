@@ -9,6 +9,10 @@ import { AdminUser, LoginInput } from "@/features/auth/auth.dto";
 
 export const SESSION_DURATION_SECONDS = 60 * 60 * 12; // 12 jam
 
+/** Hash dummy valid (cost 10) untuk menyamakan waktu komputasi saat akun tidak ditemukan */
+const DUMMY_PASSWORD_HASH =
+  "$2a$10$CwTycUXWue0Thq9StjUM0uJ8M8M8M8M8M8M8M8M8M8M8M8M8M8M8M";
+
 interface SessionPayload {
   sub: string;
   email: string;
@@ -50,6 +54,7 @@ export class AuthService {
     });
 
     if (!dbUser) {
+      await bcrypt.compare(input.password, DUMMY_PASSWORD_HASH);
       throw new UnauthorizedError("Email/username atau kata sandi salah.");
     }
 
@@ -107,13 +112,16 @@ export class AuthService {
   }
 
   verifySessionToken(token: string | undefined): AdminUser | null {
-    if (!token || !token.includes(".")) return null;
+    if (!token) return null;
 
     try {
-      const env = getServerEnv();
-      const [encodedPayload, receivedSignature] = token.split(".");
+      const parts = token.split(".");
+      if (parts.length !== 2) return null;
+
+      const [encodedPayload, receivedSignature] = parts;
       if (!encodedPayload || !receivedSignature) return null;
 
+      const env = getServerEnv();
       const expectedSignature = signData(encodedPayload, env.authSecret);
       if (!safeCompare(receivedSignature, expectedSignature)) return null;
 
@@ -126,7 +134,8 @@ export class AuthService {
         !decoded.email ||
         !decoded.name ||
         !isValidUserRole(decoded.role) ||
-        !decoded.exp ||
+        typeof decoded.exp !== "number" ||
+        !Number.isFinite(decoded.exp) ||
         decoded.exp < Math.floor(Date.now() / 1000)
       ) {
         return null;

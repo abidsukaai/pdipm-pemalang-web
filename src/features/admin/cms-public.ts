@@ -1,14 +1,106 @@
 import { connection } from "next/server";
+import { CmsStoreData } from "@/features/admin/content.dto";
 import { contentRepository } from "@/features/admin/content.repository";
 
-export async function getPublicCmsStore() {
+/** Daftar aset statis yang benar-benar tersedia di folder public/images/ */
+const VALID_STATIC_IMAGES = new Set([
+  "/images/brand/logo-ipm.png",
+  "/images/ketum/ketua-umum.png",
+  "/images/pengurus/ketua-umum.png",
+]);
+
+function sanitizeAssetUrl(rawUrl?: string): string {
+  const trimmed = rawUrl?.trim() ?? "";
+  if (!trimmed) return "";
+  if (trimmed.startsWith("/images/") && !VALID_STATIC_IMAGES.has(trimmed)) {
+    return "";
+  }
+  return trimmed;
+}
+
+function sanitizeNews(news: CmsStoreData["news"]): CmsStoreData["news"] {
+  return news.map((item) => ({
+    ...item,
+    imageUrl: sanitizeAssetUrl(item.imageUrl) || undefined,
+  }));
+}
+
+function sanitizeGallery(
+  gallery: CmsStoreData["gallery"]
+): CmsStoreData["gallery"] {
+  const rawDrive = gallery.driveUrl?.trim() ?? "";
+  const driveUrl =
+    rawDrive && !/ganti-dengan|placeholder/i.test(rawDrive) ? rawDrive : "";
+
+  return {
+    ...gallery,
+    driveUrl,
+    photos: gallery.photos.map((photo) => ({
+      ...photo,
+      imageUrl: sanitizeAssetUrl(photo.imageUrl) || undefined,
+    })),
+  };
+}
+
+function sanitizeStructure(
+  structure: CmsStoreData["structure"]
+): CmsStoreData["structure"] {
+  const sanitizedPimpinan = Object.fromEntries(
+    Object.entries(structure.pimpinanHarian).map(([key, member]) => [
+      key,
+      {
+        ...member,
+        photoPath: sanitizeAssetUrl(member.photoPath),
+      },
+    ])
+  ) as CmsStoreData["structure"]["pimpinanHarian"];
+
+  return {
+    ...structure,
+    pimpinanHarian: sanitizedPimpinan,
+    bidangList: structure.bidangList.map((bidang) => ({
+      ...bidang,
+      photoPath: sanitizeAssetUrl(bidang.photoPath),
+    })),
+  };
+}
+
+function sanitizeBranches(
+  branches: CmsStoreData["branches"]
+): CmsStoreData["branches"] {
+  return branches.map((pc) => ({
+    ...pc,
+    bph: pc.bph.map((officer) => ({
+      ...officer,
+      photoPath: sanitizeAssetUrl(officer.photoPath) || undefined,
+    })),
+    rantings: pc.rantings.map((pr) => ({
+      ...pr,
+      pengurusUmum: pr.pengurusUmum.map((officer) => ({
+        ...officer,
+        photoPath: sanitizeAssetUrl(officer.photoPath) || undefined,
+      })),
+    })),
+  }));
+}
+
+export async function getPublicCmsStore(): Promise<CmsStoreData> {
   await connection();
-  return contentRepository.readStore();
+  const store = await contentRepository.readStore();
+
+  return {
+    ...store,
+    news: sanitizeNews(store.news),
+    gallery: sanitizeGallery(store.gallery),
+    structure: sanitizeStructure(store.structure),
+    branches: sanitizeBranches(store.branches),
+  };
 }
 
 export async function getPublicNews() {
   await connection();
-  return contentRepository.getSection("news");
+  const news = await contentRepository.getSection("news");
+  return sanitizeNews(news);
 }
 
 export async function getPublicEvents() {
@@ -18,17 +110,20 @@ export async function getPublicEvents() {
 
 export async function getPublicGallery() {
   await connection();
-  return contentRepository.getSection("gallery");
+  const gallery = await contentRepository.getSection("gallery");
+  return sanitizeGallery(gallery);
 }
 
 export async function getPublicStructure() {
   await connection();
-  return contentRepository.getSection("structure");
+  const structure = await contentRepository.getSection("structure");
+  return sanitizeStructure(structure);
 }
 
 export async function getPublicBranches() {
   await connection();
-  return contentRepository.getSection("branches");
+  const branches = await contentRepository.getSection("branches");
+  return sanitizeBranches(branches);
 }
 
 export async function getPublicProfile() {
