@@ -6,7 +6,6 @@ import {
   Plus,
   Minus,
   MapPin,
-  MessageCircle,
   FileText,
   Eye,
   ArrowRight,
@@ -120,15 +119,6 @@ export function CabangAccordionCard({
   const ketuaName =
     cabang.bph.find((o) => o.role === "Ketua")?.name || "Ketua PC IPM";
 
-  const handleOpenWhatsApp = () => {
-    const text = `Assalamu'alaikum, saya ingin terhubung dengan ${cabang.name} (via Portal Resmi PD IPM Pemalang).`;
-    window.open(
-      `https://wa.me/${cabang.whatsapp}?text=${encodeURIComponent(text)}`,
-      "_blank",
-      "noopener,noreferrer"
-    );
-  };
-
   return (
     <motion.article
       layout
@@ -221,7 +211,7 @@ export function CabangAccordionCard({
       </button>
 
       {/* =========================================================
-          ISI ACCORDION 2-KOLOM (RINGKAS: BPH + SEKRETARIAT + WA + LIHAT SK | RANTING)
+          ISI ACCORDION 2-KOLOM (BPH + SEKRETARIAT + LIHAT SK | RANTING)
          ========================================================= */}
       <AnimatePresence initial={false}>
         {isExpanded && (
@@ -234,7 +224,7 @@ export function CabangAccordionCard({
             className="overflow-hidden border-t-[3px] border-[#0c4a6e]"
           >
             <div className="grid grid-cols-1 gap-8 p-5 sm:p-7 lg:grid-cols-12 lg:gap-8">
-              {/* === KOLOM KIRI (7 KOLOM): BPH, SEKRETARIAT, WA, LIHAT SK === */}
+              {/* === KOLOM KIRI (7 KOLOM): BPH, SEKRETARIAT, LIHAT SK === */}
               <div className="space-y-6 lg:col-span-7">
                 {/* 1. BADAN PENGURUS HARIAN (KLIK FOTO -> POP-UP PROFIL) */}
                 <div>
@@ -268,22 +258,7 @@ export function CabangAccordionCard({
                   </p>
                 </div>
 
-                {/* 3. TOMBOL CHAT LEWAT WHATSAPP */}
-                <div>
-                  <motion.button
-                    type="button"
-                    whileHover={{ y: -2, scale: 1.02 }}
-                    whileTap={{ scale: 0.96 }}
-                    transition={SPRING}
-                    onClick={handleOpenWhatsApp}
-                    className="inline-flex cursor-pointer items-center gap-2 rounded-full border-2 border-[#0c4a6e] bg-brand-mint px-5 py-2.5 text-xs font-black text-[#0c4a6e] shadow-[3px_3px_0px_#0c4a6e] sm:text-sm"
-                  >
-                    <MessageCircle className="h-4 w-4" />
-                    <span>Chat lewat WhatsApp</span>
-                  </motion.button>
-                </div>
-
-                {/* 4. SK KEPENGURUSAN (HANYA TOMBOL LIHAT SK) */}
+                {/* 3. SK KEPENGURUSAN (HANYA TOMBOL LIHAT SK) */}
                 <div>
                   <h3 className="text-sm font-black uppercase tracking-wider text-[#0c4a6e]">
                     SK Kepengurusan

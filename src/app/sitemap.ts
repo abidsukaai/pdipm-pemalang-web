@@ -1,4 +1,6 @@
 import type { MetadataRoute } from "next";
+import { connection } from "next/server";
+import { getPublicEvents, getPublicNews } from "@/features/admin/cms-public";
 
 function getSiteUrl(): string {
   const raw =
@@ -20,14 +22,45 @@ const PUBLIC_ROUTES: Array<{
   { path: "/pc-pr", changeFrequency: "monthly", priority: 0.8 },
 ];
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const siteUrl = getSiteUrl();
-  const lastModified = new Date("2026-12-16T00:00:00.000Z");
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  await connection();
 
-  return PUBLIC_ROUTES.map((route) => ({
+  const siteUrl = getSiteUrl();
+  const now = new Date();
+
+  const staticEntries: MetadataRoute.Sitemap = PUBLIC_ROUTES.map((route) => ({
     url: `${siteUrl}${route.path}`,
-    lastModified,
+    lastModified: now,
     changeFrequency: route.changeFrequency,
     priority: route.priority,
   }));
+
+  try {
+    const [articles, events] = await Promise.all([
+      getPublicNews(),
+      getPublicEvents(),
+    ]);
+
+    const newsEntries: MetadataRoute.Sitemap = articles
+      .filter((article) => article.slug?.trim())
+      .map((article) => ({
+        url: `${siteUrl}/berita/${encodeURIComponent(article.slug.trim())}`,
+        lastModified: now,
+        changeFrequency: "weekly",
+        priority: 0.8,
+      }));
+
+    const eventEntries: MetadataRoute.Sitemap = events
+      .filter((event) => event.slug?.trim())
+      .map((event) => ({
+        url: `${siteUrl}/kegiatan/${encodeURIComponent(event.slug.trim())}`,
+        lastModified: now,
+        changeFrequency: "weekly",
+        priority: 0.75,
+      }));
+
+    return [...staticEntries, ...newsEntries, ...eventEntries];
+  } catch {
+    return staticEntries;
+  }
 }

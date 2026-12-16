@@ -129,7 +129,9 @@ export function HomeHighlights({
   };
 
   const handleShareEvent = async (item: HomeEventItem) => {
-    const shareUrl = `${window.location.origin}/kegiatan#${item.slug}`;
+    const shareUrl = `${window.location.origin}/kegiatan/${encodeURIComponent(
+      item.slug
+    )}`;
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopiedId(item.id);
@@ -330,7 +332,7 @@ export function HomeHighlights({
               }`}
             >
               <Link
-                href={`/berita#${headlineArticle.slug}`}
+                href={`/berita/${encodeURIComponent(headlineArticle.slug)}`}
                 className="relative flex min-h-[260px] h-full flex-col justify-end p-4 text-white sm:min-h-[420px] sm:p-8 lg:min-h-[500px]"
               >
                 {/* Latar Foto Sampul / Gradasi Gelap Cadangan */}
@@ -423,7 +425,7 @@ export function HomeHighlights({
                       className="group relative overflow-hidden rounded-2xl border-[2.5px] border-[#0c4a6e] bg-[#0c4a6e] shadow-[3px_3px_0px_#0c4a6e] sm:rounded-[28px] sm:border-[3px] sm:shadow-[6px_6px_0px_#0c4a6e]"
                     >
                       <Link
-                        href={`/berita#${article.slug}`}
+                        href={`/berita/${encodeURIComponent(article.slug)}`}
                         className="relative flex min-h-[175px] h-full flex-col justify-end p-3 text-white sm:min-h-[230px] sm:p-6"
                       >
                         <div className="absolute inset-0">
@@ -653,11 +655,11 @@ export function HomeHighlights({
                   </motion.button>
 
                   <Link
-                    href="/kegiatan"
+                    href={`/kegiatan/${encodeURIComponent(selectedEvent.slug)}`}
                     onClick={() => setSelectedEvent(null)}
                     className="inline-flex items-center justify-center rounded-full border border-slate-200 px-5 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50"
                   >
-                    Detail Kalender
+                    Detail Lengkap
                   </Link>
                 </div>
               </div>

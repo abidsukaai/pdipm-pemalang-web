@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, ReactNode } from "react";
+import { Suspense, useState, useEffect, useRef, ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles } from "lucide-react";
@@ -11,14 +11,30 @@ interface PageRenderLoaderProps {
   children: ReactNode;
 }
 
-export function PageRenderLoader({ children }: PageRenderLoaderProps) {
+function PathnameWatcher({
+  onPathChange,
+}: {
+  onPathChange: (pathname: string) => void;
+}) {
   const pathname = usePathname();
+
+  useEffect(() => {
+    onPathChange(pathname);
+  }, [pathname, onPathChange]);
+
+  return null;
+}
+
+export function PageRenderLoader({ children }: PageRenderLoaderProps) {
+  const [activePath, setActivePath] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [progress, setProgress] = useState(18);
   const [logoError, setLogoError] = useState(false);
   const isInitialMount = useRef(true);
 
   useEffect(() => {
+    if (activePath === null) return;
+
     setIsLoading(true);
     setProgress(isInitialMount.current ? 16 : 32);
 
@@ -39,7 +55,7 @@ export function PageRenderLoader({ children }: PageRenderLoaderProps) {
       clearTimeout(step3);
       clearTimeout(finishTimer);
     };
-  }, [pathname]);
+  }, [activePath]);
 
   const statusText =
     progress < 45
@@ -50,6 +66,10 @@ export function PageRenderLoader({ children }: PageRenderLoaderProps) {
 
   return (
     <div className="relative min-h-screen">
+      <Suspense fallback={null}>
+        <PathnameWatcher onPathChange={setActivePath} />
+      </Suspense>
+
       {/* =========================================================
           LAYAR OVERLAY BLUR + KARTU LOADING 2D PD IPM PEMALANG
          ========================================================= */}

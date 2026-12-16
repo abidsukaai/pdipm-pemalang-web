@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
+import sharp from "sharp";
 import { requireAdminApi } from "@/features/admin/require-admin";
 import { AppError, ValidationError } from "@/shared/lib/errors";
 import { assertSameOrigin, handleRouteError } from "@/shared/lib/api-response";
@@ -10,6 +11,7 @@ import {
 } from "@/shared/lib/supabase-admin";
 
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+const MAX_IMAGE_PIXELS = 40_000_000; // Batasi 40 MP agar aman dari decompression bomb
 
 const ALLOWED_FOLDERS = new Set([
   "galeri",
@@ -26,6 +28,23 @@ const MIME_TO_EXT: Record<string, string> = {
   "image/png": ".png",
   "image/webp": ".webp",
   "application/pdf": ".pdf",
+};
+
+interface ImageOptimizationProfile {
+  maxWidth: number;
+  maxHeight: number;
+  quality: number;
+  alphaQuality: number;
+}
+
+const FOLDER_IMAGE_PROFILES: Record<string, ImageOptimizationProfile> = {
+  galeri: { maxWidth: 1600, maxHeight: 1600, quality: 82, alphaQuality: 90 },
+  berita: { maxWidth: 1600, maxHeight: 1200, quality: 82, alphaQuality: 90 },
+  pengurus: { maxWidth: 1000, maxHeight: 1250, quality: 85, alphaQuality: 95 },
+  pc: { maxWidth: 900, maxHeight: 1200, quality: 84, alphaQuality: 95 },
+  pr: { maxWidth: 900, maxHeight: 1200, quality: 84, alphaQuality: 95 },
+  brand: { maxWidth: 800, maxHeight: 800, quality: 90, alphaQuality: 100 },
+  sk: { maxWidth: 1800, maxHeight: 2400, quality: 85, alphaQuality: 90 },
 };
 
 /** Verifikasi signature byte asli file agar tidak bisa disamarkan */
@@ -50,6 +69,39 @@ function matchesMagicBytes(buffer: Buffer, mimeType: string): boolean {
       return buffer.subarray(0, 5).toString("ascii") === "%PDF-";
     default:
       return false;
+  }
+}
+
+/** Kompresi, auto-rotasi EXIF, hapus metadata, dan konversi gambar ke WebP */
+async function optimizeImageToWebp(
+  inputBuffer: Buffer,
+  folder: string
+): Promise<Buffer> {
+  const profile = FOLDER_IMAGE_PROFILES[folder] ?? FOLDER_IMAGE_PROFILES.galeri;
+
+  try {
+    return await sharp(inputBuffer, { limitInputPixels: MAX_IMAGE_PIXELS })
+      .rotate()
+      .resize({
+        width: profile.maxWidth,
+        height: profile.maxHeight,
+        fit: "inside",
+        withoutEnlargement: true,
+      })
+      .webp({
+        quality: profile.quality,
+        alphaQuality: profile.alphaQuality,
+        effort: 4,
+      })
+      .toBuffer();
+  } catch {
+    throw new ValidationError([
+      {
+        field: "file",
+        message:
+          "File gambar rusak, resolusi terlalu besar, atau tidak dapat diproses. Silakan pilih file gambar lain.",
+      },
+    ]);
   }
 }
 
@@ -88,8 +140,8 @@ export async function POST(request: Request) {
       ]);
     }
 
-    const ext = MIME_TO_EXT[file.type];
-    if (!ext) {
+    const originalExt = MIME_TO_EXT[file.type];
+    if (!originalExt) {
       throw new ValidationError([
         {
           field: "file",
@@ -99,7 +151,7 @@ export async function POST(request: Request) {
       ]);
     }
 
-    if (rawFolder !== "sk" && ext === ".pdf") {
+    if (rawFolder !== "sk" && originalExt === ".pdf") {
       throw new ValidationError([
         {
           field: "file",
@@ -108,8 +160,8 @@ export async function POST(request: Request) {
       ]);
     }
 
-    const buffer = Buffer.from(await file.arrayBuffer());
-    if (!matchesMagicBytes(buffer, file.type)) {
+    const rawBuffer = Buffer.from(await file.arrayBuffer());
+    if (!matchesMagicBytes(rawBuffer, file.type)) {
       throw new ValidationError([
         {
           field: "file",
@@ -118,14 +170,21 @@ export async function POST(request: Request) {
       ]);
     }
 
-    const filename = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}${ext}`;
+    const isPdf = file.type === "application/pdf";
+    const uploadBuffer = isPdf
+      ? rawBuffer
+      : await optimizeImageToWebp(rawBuffer, rawFolder);
+    const uploadExt = isPdf ? ".pdf" : ".webp";
+    const uploadMimeType = isPdf ? "application/pdf" : "image/webp";
+
+    const filename = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}${uploadExt}`;
     const storagePath = `${rawFolder}/${filename}`;
 
     const supabase = getSupabaseAdmin();
     const { error: uploadError } = await supabase.storage
       .from(SUPABASE_MEDIA_BUCKET)
-      .upload(storagePath, buffer, {
-        contentType: file.type,
+      .upload(storagePath, uploadBuffer, {
+        contentType: uploadMimeType,
         cacheControl: "31536000",
         upsert: false,
       });
@@ -154,15 +213,19 @@ export async function POST(request: Request) {
       userId: admin.id,
       bucket: SUPABASE_MEDIA_BUCKET,
       storagePath,
-      fileType: file.type,
-      sizeBytes: file.size,
+      originalType: file.type,
+      storedType: uploadMimeType,
+      originalSizeBytes: rawBuffer.length,
+      storedSizeBytes: uploadBuffer.length,
       duration_ms: Date.now() - startTime,
     });
 
     return NextResponse.json({
       url: publicData.publicUrl,
       filename,
-      size: file.size,
+      size: uploadBuffer.length,
+      originalSize: rawBuffer.length,
+      contentType: uploadMimeType,
       storagePath,
     });
   } catch (error) {

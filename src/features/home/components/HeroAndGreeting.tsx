@@ -32,6 +32,10 @@ export interface LiveChairmanOverride {
   roleBadge?: string;
   periodBadge?: string;
   hashtag?: string;
+  stickerTop?: string;
+  introText?: string;
+  quoteText?: string;
+  pillars?: GreetingPillar[];
 }
 
 interface HeroAndGreetingProps {
@@ -47,6 +51,35 @@ const SPRING = {
   damping: 24,
 };
 
+const DEFAULT_QUOTE_TEXT =
+  "Pelajar Harmoni hadir untuk membangun generasi yang ==unggul dalam ilmu==, ==harmonis dalam gerak==, dan ==berani berkarya untuk Pemalang==. Semangat itu yang kami bawa dalam kepemimpinan periode 2025–2027.";
+
+function renderHighlightedQuote(rawQuote: string) {
+  const parts = rawQuote.split(/(==[^=]+==)/g);
+  let highlightIndex = 0;
+
+  return parts.map((part, idx) => {
+    if (part.startsWith("==") && part.endsWith("==") && part.length > 4) {
+      const content = part.slice(2, -2);
+      const isSky = highlightIndex % 2 === 1;
+      highlightIndex += 1;
+
+      return (
+        <span
+          key={idx}
+          className={`inline-block rounded-md px-2 py-0.5 font-black text-[#0c4a6e] sm:rounded-lg sm:px-2.5 ${
+            isSky ? "bg-brand-sky" : "bg-brand-mint"
+          }`}
+        >
+          {content}
+        </span>
+      );
+    }
+
+    return <span key={idx}>{part}</span>;
+  });
+}
+
 export function HeroAndGreeting({
   period = SITE_CONFIG.period,
   tagline = "#PelajarHarmoni",
@@ -60,6 +93,13 @@ export function HeroAndGreeting({
     roleBadge: initialChairman?.roleBadge || CHAIRMAN_GREETING.roleBadge,
     periodBadge: initialChairman?.periodBadge || CHAIRMAN_GREETING.periodBadge,
     hashtag: initialChairman?.hashtag || CHAIRMAN_GREETING.hashtag,
+    stickerTop: initialChairman?.stickerTop || CHAIRMAN_GREETING.stickerTop,
+    introText: initialChairman?.introText || CHAIRMAN_GREETING.introText,
+    quoteText: initialChairman?.quoteText || DEFAULT_QUOTE_TEXT,
+    pillars:
+      initialChairman?.pillars && initialChairman.pillars.length > 0
+        ? initialChairman.pillars
+        : CHAIRMAN_GREETING.pillars,
   };
 
   const [activeStat, setActiveStat] = useState<HomeStatItem | null>(null);
@@ -70,11 +110,36 @@ export function HeroAndGreeting({
     setKetumImgError(false);
   }, [chairman.photoPath]);
 
-  const renderPillarIcon = (id: string) => {
-    if (id === "ilmu") return <BookOpen className="h-4 w-4 text-brand-blue" />;
-    if (id === "gerak")
+  const renderPillarIcon = (id: string, idx: number) => {
+    if (id === "ilmu" || (id !== "gerak" && id !== "karya" && idx % 3 === 0)) {
+      return <BookOpen className="h-4 w-4 text-brand-blue" />;
+    }
+    if (id === "gerak" || (id !== "karya" && idx % 3 === 1)) {
       return <HeartHandshake className="h-4 w-4 text-brand-blue-deep" />;
+    }
     return <Sprout className="h-4 w-4 text-emerald-700" />;
+  };
+
+  const getPillarCardStyle = (
+    variant: GreetingPillar["variant"] | string,
+    idx: number
+  ) => {
+    const resolved =
+      variant === "light" || variant === "blue" || variant === "mint"
+        ? variant
+        : idx % 3 === 0
+        ? "light"
+        : idx % 3 === 1
+        ? "blue"
+        : "mint";
+
+    if (resolved === "light") {
+      return "bg-white text-brand-navy border-2 border-[#0c4a6e] shadow-[0_3px_0px_#0c4a6e] sm:shadow-[0_4px_0px_#0c4a6e]";
+    }
+    if (resolved === "blue") {
+      return "bg-[#0284c7] text-white border-2 border-[#0c4a6e] shadow-[0_3px_0px_#0c4a6e] sm:shadow-[0_4px_0px_#0c4a6e]";
+    }
+    return "bg-brand-mint text-[#0c4a6e] border-2 border-[#0c4a6e] shadow-[0_3px_0px_#0c4a6e] sm:shadow-[0_4px_0px_#0c4a6e]";
   };
 
   return (
@@ -105,7 +170,11 @@ export function HeroAndGreeting({
           aria-hidden="true"
           className="pointer-events-none absolute top-14 -left-12 opacity-20"
         >
-          <AsteriskOrnament className="h-28 w-28 sm:h-36 sm:w-36" variant="white" speed="slow" />
+          <AsteriskOrnament
+            className="h-28 w-28 sm:h-36 sm:w-36"
+            variant="white"
+            speed="slow"
+          />
         </div>
 
         <div className="relative z-10 mx-auto max-w-7xl px-4 pt-5 pb-12 sm:px-6 sm:pt-12 sm:pb-24 lg:px-8 lg:pt-14 lg:pb-24">
@@ -156,7 +225,9 @@ export function HeroAndGreeting({
                   >
                     <Users className="h-3.5 w-3.5 shrink-0 text-brand-blue sm:h-4 sm:w-4" />
                     <span className="truncate sm:hidden">Struktur</span>
-                    <span className="hidden sm:inline">Lihat Struktur Pimpinan</span>
+                    <span className="hidden sm:inline">
+                      Lihat Struktur Pimpinan
+                    </span>
                     <ArrowRight className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
                   </Link>
                 </motion.div>
@@ -448,7 +519,7 @@ export function HeroAndGreeting({
       <BidangMarquee />
 
       {/* =========================================================
-          2. SAMBUTAN KETUA UMUM — LIVE DARI STRUKTUR ADMIN
+          2. SAMBUTAN KETUA UMUM — LIVE DARI STRUKTUR & PROFIL ADMIN
          ========================================================= */}
       <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8">
         <motion.div
@@ -534,8 +605,20 @@ export function HeroAndGreeting({
                       stroke="#e0f2fe"
                       strokeWidth="1.8"
                     />
-                    <circle cx="52" cy="308" r="14" stroke="#4ade80" strokeWidth="2" />
-                    <circle cx="88" cy="316" r="10" stroke="#bae6fd" strokeWidth="1.8" />
+                    <circle
+                      cx="52"
+                      cy="308"
+                      r="14"
+                      stroke="#4ade80"
+                      strokeWidth="2"
+                    />
+                    <circle
+                      cx="88"
+                      cy="316"
+                      r="10"
+                      stroke="#bae6fd"
+                      strokeWidth="1.8"
+                    />
                     <path
                       d="M22 365 C28 335 78 335 84 365"
                       stroke="#4ade80"
@@ -585,7 +668,7 @@ export function HeroAndGreeting({
             </div>
           </div>
 
-          {/* KOLOM KANAN: TEKS PENGANTAR + BLOK KUTIPAN STABILO + 3 PILAR */}
+          {/* KOLOM KANAN: TEKS PENGANTAR + BLOK KUTIPAN STABILO + 3 PILAR (LIVE CMS) */}
           <div className="space-y-4 sm:space-y-6 lg:col-span-7">
             <p className="text-sm font-bold leading-relaxed text-slate-700 sm:text-lg">
               {chairman.introText}
@@ -605,37 +688,20 @@ export function HeroAndGreeting({
                 </div>
 
                 <p className="text-base font-extrabold leading-[1.65] tracking-tight sm:text-xl sm:leading-[1.7]">
-                  Pelajar Harmoni hadir untuk membangun generasi yang{" "}
-                  <span className="inline-block rounded-md bg-brand-mint px-2 py-0.5 font-black text-[#0c4a6e] sm:rounded-lg sm:px-2.5">
-                    unggul dalam ilmu
-                  </span>
-                  ,{" "}
-                  <span className="inline-block rounded-md bg-brand-sky px-2 py-0.5 font-black text-[#0c4a6e] sm:rounded-lg sm:px-2.5">
-                    harmonis dalam gerak
-                  </span>
-                  , dan{" "}
-                  <span className="inline-block rounded-md bg-brand-mint px-2 py-0.5 font-black text-[#0c4a6e] sm:rounded-lg sm:px-2.5">
-                    berani berkarya untuk Pemalang
-                  </span>
-                  . Semangat itu yang kami bawa dalam kepemimpinan {period.toLowerCase()}.
+                  {renderHighlightedQuote(chairman.quoteText)}
                 </p>
               </div>
             </div>
 
             {/* 3 Pilar Sejajar di HP & Desktop */}
             <div className="grid grid-cols-3 gap-2 pt-1 sm:gap-3.5">
-              {chairman.pillars.map((pillar) => {
+              {chairman.pillars.map((pillar, idx) => {
                 const isSelected = activePillar?.id === pillar.id;
-                const cardStyle =
-                  pillar.variant === "light"
-                    ? "bg-white text-brand-navy border-2 border-[#0c4a6e] shadow-[0_3px_0px_#0c4a6e] sm:shadow-[0_4px_0px_#0c4a6e]"
-                    : pillar.variant === "blue"
-                    ? "bg-[#0284c7] text-white border-2 border-[#0c4a6e] shadow-[0_3px_0px_#0c4a6e] sm:shadow-[0_4px_0px_#0c4a6e]"
-                    : "bg-brand-mint text-[#0c4a6e] border-2 border-[#0c4a6e] shadow-[0_3px_0px_#0c4a6e] sm:shadow-[0_4px_0px_#0c4a6e]";
+                const cardStyle = getPillarCardStyle(pillar.variant, idx);
 
                 return (
                   <motion.button
-                    key={pillar.id}
+                    key={pillar.id || `pillar-${idx}`}
                     type="button"
                     onClick={() =>
                       setActivePillar(isSelected ? null : pillar)
@@ -646,7 +712,7 @@ export function HeroAndGreeting({
                     className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-xl px-2 py-2.5 text-center transition-all sm:flex-row sm:gap-3 sm:rounded-2xl sm:px-4 sm:py-3.5 sm:text-left ${cardStyle}`}
                   >
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#0c4a6e]/20 bg-white shadow-xs sm:h-9 sm:w-9">
-                      {renderPillarIcon(pillar.id)}
+                      {renderPillarIcon(pillar.id, idx)}
                     </span>
                     <span className="text-[11px] font-extrabold leading-tight sm:text-sm">
                       {pillar.label}

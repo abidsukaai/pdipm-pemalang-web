@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import Link from "next/link";
+import { motion } from "framer-motion";
 import {
   Calendar,
   Clock,
@@ -10,11 +11,8 @@ import {
   Share2,
   Check,
   X,
-  Users,
   Sparkles,
-  CheckCircle2,
   Filter,
-  MessageCircle,
 } from "lucide-react";
 import {
   EVENT_STATUS_META,
@@ -70,7 +68,6 @@ export function EventsPageView({
   const [activeTab, setActiveTab] = useState<FilterTab>("ALL");
   const [selectedBidang, setSelectedBidang] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const bidangOptions = useMemo(() => {
@@ -105,7 +102,7 @@ export function EventsPageView({
 
   const getShareUrl = (item: EventItem) => {
     if (typeof window === "undefined") return "";
-    return `${window.location.origin}/kegiatan#${item.slug}`;
+    return `${window.location.origin}/kegiatan/${encodeURIComponent(item.slug)}`;
   };
 
   const handleCopyLink = async (item: EventItem) => {
@@ -116,15 +113,6 @@ export function EventsPageView({
     } catch {
       setCopiedId(null);
     }
-  };
-
-  const handleShareWhatsApp = (item: EventItem) => {
-    const text = `*${item.title}*\n📅 ${item.dateLabel}\n📍 ${item.location}\n\nInfo lengkap PD IPM Pemalang:\n${getShareUrl(item)}`;
-    window.open(
-      `https://wa.me/?text=${encodeURIComponent(text)}`,
-      "_blank",
-      "noopener,noreferrer"
-    );
   };
 
   return (
@@ -307,6 +295,7 @@ export function EventsPageView({
             {filteredEvents.map((item, idx) => {
               const statusMeta = EVENT_STATUS_META[item.status];
               const cardTheme = CARD_STYLE[item.accent];
+              const detailHref = `/kegiatan/${encodeURIComponent(item.slug)}`;
 
               return (
                 <motion.article
@@ -319,74 +308,68 @@ export function EventsPageView({
                   whileHover={{ y: -6, scale: 1.015 }}
                   className="group flex flex-col justify-between overflow-hidden rounded-[28px] border-[3px] border-[#0c4a6e] bg-white shadow-[6px_6px_0px_#0c4a6e]"
                 >
-                  <div
-                    onClick={() => setSelectedEvent(item)}
-                    className={`cursor-pointer bg-gradient-to-br p-5 text-white ${cardTheme.headerBg}`}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div
-                        className={`flex h-15 w-15 shrink-0 flex-col items-center justify-center rounded-2xl border-2 border-[#0c4a6e] shadow-[3px_3px_0px_#0c4a6e] ${cardTheme.datePill}`}
-                      >
-                        <span className="text-xl font-black leading-none">
-                          {item.dayNumber}
-                        </span>
-                        <span className="mt-0.5 text-[10px] font-black uppercase tracking-wider">
-                          {item.monthShort}
-                        </span>
-                      </div>
-
-                      <div className="flex flex-col items-end gap-1.5">
-                        <span
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-black ${statusMeta.badgeBg}`}
+                  <Link href={detailHref} className="flex flex-1 flex-col">
+                    <div
+                      className={`bg-gradient-to-br p-5 text-white ${cardTheme.headerBg}`}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div
+                          className={`flex h-15 w-15 shrink-0 flex-col items-center justify-center rounded-2xl border-2 border-[#0c4a6e] shadow-[3px_3px_0px_#0c4a6e] ${cardTheme.datePill}`}
                         >
-                          <span
-                            className={`h-2 w-2 rounded-full ${statusMeta.dotColor} ${
-                              item.status !== "COMPLETED" ? "animate-pulse" : ""
-                            }`}
-                          />
-                          {statusMeta.label}
-                        </span>
+                          <span className="text-xl font-black leading-none">
+                            {item.dayNumber}
+                          </span>
+                          <span className="mt-0.5 text-[10px] font-black uppercase tracking-wider">
+                            {item.monthShort}
+                          </span>
+                        </div>
 
-                        <span className="rounded-full bg-white/20 px-3 py-0.5 text-[11px] font-extrabold text-white backdrop-blur-xs">
-                          {item.bidang}
-                        </span>
+                        <div className="flex flex-col items-end gap-1.5">
+                          <span
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-black ${statusMeta.badgeBg}`}
+                          >
+                            <span
+                              className={`h-2 w-2 rounded-full ${statusMeta.dotColor} ${
+                                item.status !== "COMPLETED" ? "animate-pulse" : ""
+                              }`}
+                            />
+                            {statusMeta.label}
+                          </span>
+
+                          <span className="rounded-full bg-white/20 px-3 py-0.5 text-[11px] font-extrabold text-white backdrop-blur-xs">
+                            {item.bidang}
+                          </span>
+                        </div>
+                      </div>
+
+                      <h2 className="mt-4 text-lg font-black leading-snug text-white group-hover:underline">
+                        {item.title}
+                      </h2>
+                    </div>
+
+                    <div className="flex-1 space-y-2.5 p-5 text-xs font-bold text-slate-700">
+                      <div className="flex items-center gap-2.5">
+                        <Calendar className="h-4 w-4 shrink-0 text-brand-blue" />
+                        <span>{item.dateLabel}</span>
+                      </div>
+                      <div className="flex items-center gap-2.5">
+                        <Clock className="h-4 w-4 shrink-0 text-brand-blue" />
+                        <span>{item.timeLabel}</span>
+                      </div>
+                      <div className="flex items-start gap-2.5">
+                        <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                        <span className="leading-snug">{item.location}</span>
                       </div>
                     </div>
-
-                    <h2 className="mt-4 text-lg font-black leading-snug text-white group-hover:underline">
-                      {item.title}
-                    </h2>
-                  </div>
-
-                  <div
-                    onClick={() => setSelectedEvent(item)}
-                    className="flex-1 cursor-pointer space-y-2.5 p-5 text-xs font-bold text-slate-700"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <Calendar className="h-4 w-4 shrink-0 text-brand-blue" />
-                      <span>{item.dateLabel}</span>
-                    </div>
-                    <div className="flex items-center gap-2.5">
-                      <Clock className="h-4 w-4 shrink-0 text-brand-blue" />
-                      <span>{item.timeLabel}</span>
-                    </div>
-                    <div className="flex items-start gap-2.5">
-                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                      <span className="leading-snug">{item.location}</span>
-                    </div>
-                  </div>
+                  </Link>
 
                   <div className="flex items-center gap-2 border-t-2 border-sky-100 bg-brand-ice/50 px-5 py-3.5">
-                    <motion.button
-                      type="button"
-                      whileHover={{ scale: 1.03 }}
-                      whileTap={{ scale: 0.95 }}
-                      transition={SPRING}
-                      onClick={() => setSelectedEvent(item)}
-                      className="flex-1 cursor-pointer rounded-full border-2 border-[#0c4a6e] bg-[#0284c7] py-2 text-center text-xs font-black text-white shadow-[2px_2px_0px_#0c4a6e] transition-colors hover:bg-[#0369a1]"
+                    <Link
+                      href={detailHref}
+                      className="flex-1 rounded-full border-2 border-[#0c4a6e] bg-[#0284c7] py-2 text-center text-xs font-black text-white shadow-[2px_2px_0px_#0c4a6e] transition-all hover:scale-[1.02] hover:bg-[#0369a1] active:scale-95"
                     >
                       Lihat Detail
-                    </motion.button>
+                    </Link>
 
                     <motion.button
                       type="button"
@@ -416,134 +399,6 @@ export function EventsPageView({
           </div>
         )}
       </section>
-
-      {/* MODAL DETAIL KEGIATAN */}
-      <AnimatePresence>
-        {selectedEvent && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setSelectedEvent(null)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-xs"
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.88, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: 12 }}
-              transition={SPRING}
-              onClick={(e) => e.stopPropagation()}
-              className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-[30px] border-[3px] border-[#0c4a6e] bg-white shadow-[10px_10px_0px_#0c4a6e]"
-            >
-              <div
-                className={`bg-gradient-to-r p-6 text-white ${
-                  CARD_STYLE[selectedEvent.accent].headerBg
-                }`}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-xs font-black ${
-                        EVENT_STATUS_META[selectedEvent.status].badgeBg
-                      }`}
-                    >
-                      {EVENT_STATUS_META[selectedEvent.status].label}
-                    </span>
-                    <span className="rounded-full bg-white/20 px-3 py-0.5 text-xs font-extrabold">
-                      {selectedEvent.bidang}
-                    </span>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setSelectedEvent(null)}
-                    aria-label="Tutup modal agenda"
-                    className="rounded-full border border-white/40 bg-white/15 p-1.5 text-white hover:bg-white/30"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-
-                <h3 className="mt-4 text-xl font-black leading-snug sm:text-2xl">
-                  {selectedEvent.title}
-                </h3>
-              </div>
-
-              <div className="space-y-5 p-6">
-                <p className="text-sm font-semibold leading-relaxed text-slate-600">
-                  {selectedEvent.summary}
-                </p>
-
-                <div className="space-y-2.5 rounded-2xl border-2 border-[#0c4a6e] bg-brand-ice p-4 text-xs font-bold text-[#0c4a6e] sm:text-sm">
-                  <div className="flex items-center gap-2.5">
-                    <Calendar className="h-4 w-4 shrink-0 text-brand-blue" />
-                    <span>{selectedEvent.dateLabel}</span>
-                  </div>
-                  <div className="flex items-center gap-2.5">
-                    <Clock className="h-4 w-4 shrink-0 text-brand-blue" />
-                    <span>{selectedEvent.timeLabel}</span>
-                  </div>
-                  <div className="flex items-start gap-2.5">
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                    <span>{selectedEvent.location}</span>
-                  </div>
-                  <div className="flex items-start gap-2.5">
-                    <Users className="mt-0.5 h-4 w-4 shrink-0 text-brand-blue" />
-                    <span>Peserta: {selectedEvent.participantsTarget}</span>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <p className="text-xs font-black uppercase tracking-wider text-[#0c4a6e]">
-                    Sorotan Rangkaian Acara
-                  </p>
-                  <ul className="space-y-2 text-xs font-bold text-slate-700 sm:text-sm">
-                    {selectedEvent.rundownHighlights.map((point, i) => (
-                      <li key={i} className="flex items-start gap-2.5">
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                        <span>{point}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3 pt-2">
-                  <motion.button
-                    type="button"
-                    whileHover={{ scale: 1.03 }}
-                    whileTap={{ scale: 0.94 }}
-                    onClick={() => handleShareWhatsApp(selectedEvent)}
-                    className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-[#0c4a6e] bg-brand-mint px-5 py-2.5 text-xs font-black text-[#0c4a6e] shadow-[3px_3px_0px_#0c4a6e] sm:text-sm"
-                  >
-                    <MessageCircle className="h-4 w-4" />
-                    <span>Bagikan ke WhatsApp</span>
-                  </motion.button>
-
-                  <motion.button
-                    type="button"
-                    whileHover={{ scale: 1.03 }}
-                    whileTap={{ scale: 0.94 }}
-                    onClick={() => handleCopyLink(selectedEvent)}
-                    className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-[#0c4a6e] bg-[#0284c7] px-5 py-2.5 text-xs font-black text-white shadow-[3px_3px_0px_#0c4a6e] sm:text-sm"
-                  >
-                    {copiedId === selectedEvent.id ? (
-                      <>
-                        <Check className="h-4 w-4 text-brand-mint" />
-                        <span>Tersalin!</span>
-                      </>
-                    ) : (
-                      <>
-                        <Share2 className="h-4 w-4" />
-                        <span>Salin Link</span>
-                      </>
-                    )}
-                  </motion.button>
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }

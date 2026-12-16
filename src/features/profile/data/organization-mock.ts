@@ -1,3 +1,5 @@
+import { GreetingPillar } from "@/features/home/data/home-mock";
+
 export interface HistoryMilestone {
   id: string;
   era: string;
@@ -31,6 +33,34 @@ export const ORGANIZATION_PROFILE = {
   logoPath: "/images/brand/logo-ipm.png",
   address: "Gedung Dakwah Muhammadiyah Kab. Pemalang, Jawa Tengah",
   email: "pdipmpemalang@gmail.com",
+  greetingStickerTop: "PELAJAR HARMONI",
+  greetingIntro:
+    "Website resmi ini hadir sebagai ruang informasi terbuka, dokumentasi gerak, dan rumah kolaborasi bagi seluruh pelajar Muhammadiyah di Kabupaten Pemalang.",
+  greetingQuote:
+    "Pelajar Harmoni hadir untuk membangun generasi yang ==unggul dalam ilmu==, ==harmonis dalam gerak==, dan ==berani berkarya untuk Pemalang==. Semangat itu yang kami bawa dalam kepemimpinan periode 2025–2027.",
+  greetingPillars: [
+    {
+      id: "ilmu",
+      label: "Unggul di ilmu",
+      detail:
+        "Mendorong tradisi literasi, diskusi kritis, dan prestasi akademik maupun non-akademik pelajar Pemalang.",
+      variant: "light",
+    },
+    {
+      id: "gerak",
+      label: "Harmonis di gerak",
+      detail:
+        "Menyatukan langkah Pimpinan Daerah, Cabang, hingga Ranting dalam kolaborasi yang hangat dan solid.",
+      variant: "blue",
+    },
+    {
+      id: "karya",
+      label: "Karya buat Pemalang",
+      detail:
+        "Hadir memberi dampak nyata melalui dakwah kreatif, kepedulian sosial, dan aksi ramah lingkungan.",
+      variant: "mint",
+    },
+  ] as GreetingPillar[],
   historyIntro: [
     "Ikatan Pelajar Muhammadiyah (IPM) merupakan organisasi otonom Muhammadiyah yang berdiri sejak 18 Juli 1961 sebagai wadah dakwah, pengkaderan, dan pengembangan potensi pelajar Islam berkemajuan.",
     "Di Kabupaten Pemalang, Pimpinan Daerah Ikatan Pelajar Muhammadiyah (PD IPM) Pemalang tumbuh beriringan dengan berkembangnya sekolah-sekolah Muhammadiyah dan semangat kader pelajar di tingkat kecamatan (PC) hingga sekolah dan desa (PR).",

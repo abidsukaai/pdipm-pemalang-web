@@ -55,6 +55,39 @@ function createDefaultSeed(): CmsStoreData {
 }
 
 /**
+ * Pastikan field baru pada profil (sambutan Ketum & 3 pilar) tetap terisi
+ * dengan nilai bawaan saat membaca snapshot lama dari PostgreSQL Supabase.
+ */
+function normalizeProfile(raw: unknown): CmsStoreData["profile"] {
+  const saved =
+    raw && typeof raw === "object"
+      ? (raw as Partial<CmsStoreData["profile"]>)
+      : {};
+
+  return {
+    ...ORGANIZATION_PROFILE,
+    ...saved,
+    greetingStickerTop:
+      typeof saved.greetingStickerTop === "string" &&
+      saved.greetingStickerTop.trim()
+        ? saved.greetingStickerTop
+        : ORGANIZATION_PROFILE.greetingStickerTop,
+    greetingIntro:
+      typeof saved.greetingIntro === "string" && saved.greetingIntro.trim()
+        ? saved.greetingIntro
+        : ORGANIZATION_PROFILE.greetingIntro,
+    greetingQuote:
+      typeof saved.greetingQuote === "string" && saved.greetingQuote.trim()
+        ? saved.greetingQuote
+        : ORGANIZATION_PROFILE.greetingQuote,
+    greetingPillars:
+      Array.isArray(saved.greetingPillars) && saved.greetingPillars.length > 0
+        ? saved.greetingPillars
+        : ORGANIZATION_PROFILE.greetingPillars,
+  };
+}
+
+/**
  * Fallback 1x: jika di lokal masih ada data/cms-store.json, pakai isinya sebagai
  * data awal saat pertama kali memigrasikan section ke PostgreSQL Supabase.
  * Di Vercel (jika file tidak ada), otomatis langsung memakai mock bawaan.
@@ -67,6 +100,7 @@ async function readLegacyOrDefaultSeed(): Promise<CmsStoreData> {
     return {
       ...defaults,
       ...parsed,
+      profile: normalizeProfile(parsed.profile),
     };
   } catch {
     return defaults;
@@ -111,7 +145,7 @@ export class ContentRepository {
       gallery: rowMap.get(SECTION_KEYS.gallery)?.payload as unknown as CmsStoreData["gallery"],
       structure: rowMap.get(SECTION_KEYS.structure)?.payload as unknown as CmsStoreData["structure"],
       branches: rowMap.get(SECTION_KEYS.branches)?.payload as unknown as CmsStoreData["branches"],
-      profile: rowMap.get(SECTION_KEYS.profile)?.payload as unknown as CmsStoreData["profile"],
+      profile: normalizeProfile(rowMap.get(SECTION_KEYS.profile)?.payload),
       updatedAt:
         latestTimestamp > 0
           ? new Date(latestTimestamp).toISOString()
@@ -124,6 +158,9 @@ export class ContentRepository {
     const existing = await prisma.cmsSnapshot.findUnique({ where: { key } });
 
     if (existing) {
+      if (section === "profile") {
+        return normalizeProfile(existing.payload) as CmsStoreData[K];
+      }
       return existing.payload as unknown as CmsStoreData[K];
     }
 
@@ -137,6 +174,9 @@ export class ContentRepository {
       },
     });
 
+    if (section === "profile") {
+      return normalizeProfile(saved.payload) as CmsStoreData[K];
+    }
     return saved.payload as unknown as CmsStoreData[K];
   }
 
@@ -145,17 +185,23 @@ export class ContentRepository {
     payload: CmsStoreData[K]
   ): Promise<CmsStoreData[K]> {
     const key = SECTION_KEYS[section];
+    const valueToStore =
+      section === "profile" ? normalizeProfile(payload) : payload;
+
     const saved = await prisma.cmsSnapshot.upsert({
       where: { key },
       update: {
-        payload: payload as unknown as Prisma.InputJsonValue,
+        payload: valueToStore as unknown as Prisma.InputJsonValue,
       },
       create: {
         key,
-        payload: payload as unknown as Prisma.InputJsonValue,
+        payload: valueToStore as unknown as Prisma.InputJsonValue,
       },
     });
 
+    if (section === "profile") {
+      return normalizeProfile(saved.payload) as CmsStoreData[K];
+    }
     return saved.payload as unknown as CmsStoreData[K];
   }
 }

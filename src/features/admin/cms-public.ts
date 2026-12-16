@@ -1,3 +1,4 @@
+import { cacheLife } from "next/cache";
 import { connection } from "next/server";
 import { CmsStoreData } from "@/features/admin/content.dto";
 import { contentRepository } from "@/features/admin/content.repository";
@@ -82,6 +83,20 @@ function sanitizeBranches(
       })),
     })),
   }));
+}
+
+/** Versi ter-cache khusus generateMetadata() agar tidak memicu Blocking Route di Next.js 16 */
+export async function getCachedPublicNewsForMetadata() {
+  "use cache";
+  cacheLife("minutes");
+  const news = await contentRepository.getSection("news");
+  return sanitizeNews(news);
+}
+
+export async function getCachedPublicEventsForMetadata() {
+  "use cache";
+  cacheLife("minutes");
+  return contentRepository.getSection("events");
 }
 
 export async function getPublicCmsStore(): Promise<CmsStoreData> {

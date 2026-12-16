@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { unstable_rethrow } from "next/navigation";
 import { ZodError } from "zod";
 import {
   AppError,
@@ -32,6 +33,9 @@ export function assertSameOrigin(request: Request): void {
 }
 
 export function handleRouteError(err: unknown, requestId: string) {
+  // Biarkan sinyal kontrol internal Next.js (prerender/dynamic bailout, redirect, notFound) lewat secara alami
+  unstable_rethrow(err);
+
   if (err instanceof ZodError) {
     const errors: FieldError[] = err.issues.map((issue) => ({
       field: issue.path.join(".") || "input",

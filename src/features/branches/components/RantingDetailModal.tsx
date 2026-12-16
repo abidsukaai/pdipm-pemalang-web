@@ -7,7 +7,6 @@ import {
   MapPin,
   School,
   Home,
-  MessageCircle,
   Users,
   Calendar,
   ZoomIn,
@@ -108,16 +107,6 @@ export function RantingDetailModal({
   onClose,
   onSelectOfficer,
 }: RantingDetailModalProps) {
-  const handleWhatsApp = () => {
-    if (!selected?.ranting.whatsapp) return;
-    const text = `Assalamu'alaikum, saya ingin menghubungi ${selected.ranting.name} (via Portal Resmi PD IPM Pemalang).`;
-    window.open(
-      `https://wa.me/${selected.ranting.whatsapp}?text=${encodeURIComponent(text)}`,
-      "_blank",
-      "noopener,noreferrer"
-    );
-  };
-
   return (
     <AnimatePresence>
       {selected && (
@@ -213,22 +202,6 @@ export function RantingDetailModal({
                   </p>
                 )}
               </div>
-
-              {/* Tombol WhatsApp (jika nomor tersedia) */}
-              {selected.ranting.whatsapp && (
-                <div className="flex justify-end">
-                  <motion.button
-                    type="button"
-                    whileHover={{ scale: 1.03 }}
-                    whileTap={{ scale: 0.95 }}
-                    onClick={handleWhatsApp}
-                    className="inline-flex cursor-pointer items-center gap-2 rounded-full border-2 border-[#0c4a6e] bg-brand-mint px-5 py-2.5 text-xs font-black text-[#0c4a6e] shadow-[3px_3px_0px_#0c4a6e] sm:text-sm"
-                  >
-                    <MessageCircle className="h-4 w-4" />
-                    <span>Hubungi Pengurus Ranting</span>
-                  </motion.button>
-                </div>
-              )}
             </div>
           </motion.div>
         </motion.div>

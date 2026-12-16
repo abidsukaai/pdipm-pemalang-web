@@ -54,7 +54,10 @@ async function LiveHomeContent() {
 
   const featuredNews = store.news.find((n) => n.featured) ?? store.news[0];
   const liveArticles = featuredNews
-    ? [featuredNews, ...store.news.filter((n) => n.id !== featuredNews.id)].slice(0, 3)
+    ? [featuredNews, ...store.news.filter((n) => n.id !== featuredNews.id)].slice(
+        0,
+        3
+      )
     : [];
   const liveGallery = store.gallery.photos.slice(0, 4);
   const ketum = store.structure.pimpinanHarian.ketuaUmum;
@@ -71,6 +74,10 @@ async function LiveHomeContent() {
           roleBadge: ketum.roleTitle,
           periodBadge: ketum.period,
           hashtag: store.profile.tagline,
+          stickerTop: store.profile.greetingStickerTop,
+          introText: store.profile.greetingIntro,
+          quoteText: store.profile.greetingQuote,
+          pillars: store.profile.greetingPillars,
         }}
       />
       <HomeHighlights
