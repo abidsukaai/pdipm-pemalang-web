@@ -16,6 +16,7 @@ export function Footer() {
   useEffect(() => {
     setCurrentYear(new Date().getFullYear());
   }, []);
+
   return (
     <footer className="relative mt-16 text-white font-bold">
       {/* Gelombang Berlapis Bergerak di Atas Footer */}
@@ -193,16 +194,21 @@ export function Footer() {
                 <span className="h-1 w-10 rounded-full bg-gradient-to-r from-brand-mint to-brand-sky" />
               </div>
               <ul className="space-y-2.5 text-sm font-bold">
-                {NAV_LINKS.map((item) => (
-                  <li key={item.href}>
-                    <PopLink
-                      href={item.href}
-                      className="inline-block border-b border-dashed border-white/40 pb-1 text-white transition-colors hover:border-brand-mint hover:text-brand-mint"
-                    >
-                      {item.label}
-                    </PopLink>
-                  </li>
-                ))}
+                {NAV_LINKS.map((item) => {
+                  const targetHref =
+                    item.href === "/profil" ? "/profil/organisasi" : item.href;
+
+                  return (
+                    <li key={item.href}>
+                      <PopLink
+                        href={targetHref}
+                        className="inline-block border-b border-dashed border-white/40 pb-1 text-white transition-colors hover:border-brand-mint hover:text-brand-mint"
+                      >
+                        {item.label}
+                      </PopLink>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
 

@@ -33,6 +33,14 @@ const SPRING = {
   damping: 24,
 };
 
+function getValidDriveUrl(rawUrl?: string): string | null {
+  const trimmed = rawUrl?.trim();
+  if (!trimmed) return null;
+  if (/ganti-dengan|placeholder/i.test(trimmed)) return null;
+  if (!/^https?:\/\//i.test(trimmed)) return null;
+  return trimmed;
+}
+
 export function GalleryPageView({
   initialPhotos = GALLERY_PHOTOS,
   initialDriveUrl = GALLERY_DRIVE_URL,
@@ -40,6 +48,11 @@ export function GalleryPageView({
   const [searchQuery, setSearchQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+
+  const validDriveUrl = useMemo(
+    () => getValidDriveUrl(initialDriveUrl),
+    [initialDriveUrl]
+  );
 
   const filteredPhotos = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -97,6 +110,11 @@ export function GalleryPageView({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [activeIndex, filteredPhotos.length]);
 
+  const activePhotoUrl =
+    activePhoto?.imageUrl?.trim() && !failedImages[activePhoto.id]
+      ? activePhoto.imageUrl.trim()
+      : "";
+
   return (
     <div className="w-full pb-12">
       {/* 1. HERO BANNER */}
@@ -153,7 +171,9 @@ export function GalleryPageView({
             </h1>
 
             <p className="text-sm font-semibold leading-relaxed text-sky-50 sm:text-base">
-              Rekam jejak gerak pelajar Muhammadiyah Kabupaten Pemalang. Klik foto untuk memperbesar, atau buka arsip lengkap melalui Google Drive resmi kami.
+              {validDriveUrl
+                ? "Rekam jejak gerak pelajar Muhammadiyah Kabupaten Pemalang. Klik foto untuk memperbesar, atau buka arsip lengkap melalui Google Drive resmi kami."
+                : "Rekam jejak gerak pelajar Muhammadiyah Kabupaten Pemalang. Klik foto di bawah untuk memperbesar dokumentasi kegiatan."}
             </p>
           </motion.div>
         </div>
@@ -195,19 +215,21 @@ export function GalleryPageView({
               </span>
             </motion.button>
 
-            <motion.a
-              href={initialDriveUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              whileHover={{ y: -2, scale: 1.03 }}
-              whileTap={{ scale: 0.94 }}
-              transition={SPRING}
-              className="inline-flex items-center gap-2 rounded-full border-2 border-[#0c4a6e] bg-brand-mint px-4 py-2 text-xs font-black text-[#0c4a6e] shadow-[3px_3px_0px_#0c4a6e] transition-colors hover:brightness-105"
-            >
-              <FolderOpen className="h-3.5 w-3.5" />
-              <span>Lihat Semua Dokumentasi</span>
-              <ExternalLink className="h-3.5 w-3.5" />
-            </motion.a>
+            {validDriveUrl && (
+              <motion.a
+                href={validDriveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                whileHover={{ y: -2, scale: 1.03 }}
+                whileTap={{ scale: 0.94 }}
+                transition={SPRING}
+                className="inline-flex items-center gap-2 rounded-full border-2 border-[#0c4a6e] bg-brand-mint px-4 py-2 text-xs font-black text-[#0c4a6e] shadow-[3px_3px_0px_#0c4a6e] transition-colors hover:brightness-105"
+              >
+                <FolderOpen className="h-3.5 w-3.5" />
+                <span>Lihat Semua Dokumentasi</span>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </motion.a>
+            )}
           </div>
 
           <div className="relative w-full lg:w-80">
@@ -245,7 +267,9 @@ export function GalleryPageView({
               Dokumentasi tidak ditemukan
             </p>
             <p className="mt-2 text-sm font-semibold text-slate-600">
-              Coba kata kunci lain atau buka arsip lengkap kami di Google Drive.
+              {validDriveUrl
+                ? "Coba kata kunci lain atau buka arsip lengkap kami di Google Drive."
+                : "Coba kata kunci lain atau reset pencarian untuk melihat seluruh dokumentasi."}
             </p>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
               <button
@@ -255,23 +279,24 @@ export function GalleryPageView({
               >
                 Reset Pencarian
               </button>
-              <a
-                href={initialDriveUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#0c4a6e] bg-brand-mint px-5 py-2 text-xs font-black text-[#0c4a6e] shadow-[3px_3px_0px_#0c4a6e]"
-              >
-                <FolderOpen className="h-3.5 w-3.5" />
-                <span>Buka Google Drive</span>
-              </a>
+              {validDriveUrl && (
+                <a
+                  href={validDriveUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#0c4a6e] bg-brand-mint px-5 py-2 text-xs font-black text-[#0c4a6e] shadow-[3px_3px_0px_#0c4a6e]"
+                >
+                  <FolderOpen className="h-3.5 w-3.5" />
+                  <span>Buka Google Drive</span>
+                </a>
+              )}
             </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {filteredPhotos.map((photo, idx) => {
-              const showPhoto = Boolean(
-                photo.imageUrl && !failedImages[photo.id]
-              );
+              const photoUrl = photo.imageUrl?.trim() ?? "";
+              const showPhoto = Boolean(photoUrl && !failedImages[photo.id]);
 
               return (
                 <motion.button
@@ -287,22 +312,27 @@ export function GalleryPageView({
                   className="group cursor-pointer overflow-hidden rounded-[28px] border-[3px] border-[#0c4a6e] bg-white text-left shadow-[6px_6px_0px_#0c4a6e]"
                 >
                   <div
-                    className={`relative flex aspect-[4/3] w-full flex-col justify-between overflow-hidden bg-gradient-to-br p-5 text-white ${photo.gradient}`}
+                    className={`relative flex aspect-[4/3] w-full flex-col justify-between overflow-hidden bg-[#0c4a6e] bg-gradient-to-br p-5 text-white ${photo.gradient}`}
                   >
                     {showPhoto && (
-                      <>
-                        <img
-                          src={photo.imageUrl}
-                          alt={photo.title}
-                          onError={() => markImageFailed(photo.id)}
-                          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        />
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#082f49]/90 via-[#082f49]/25 to-transparent"
-                        />
-                      </>
+                      <img
+                        src={photoUrl}
+                        alt={photo.title}
+                        loading="lazy"
+                        decoding="async"
+                        onError={() => markImageFailed(photo.id)}
+                        className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
                     )}
+
+                    <div
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute inset-0 bg-gradient-to-t ${
+                        showPhoto
+                          ? "from-[#082f49]/90 via-[#082f49]/25 to-transparent"
+                          : "from-[#082f49]/75 via-[#082f49]/15 to-transparent"
+                      }`}
+                    />
 
                     <div className="relative z-10 flex justify-end">
                       <span className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#0c4a6e] bg-white text-[#0c4a6e] shadow-[2px_2px_0px_#0c4a6e] transition-transform group-hover:scale-110">
@@ -348,6 +378,9 @@ export function GalleryPageView({
           >
             <motion.div
               key={activePhoto.id}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="gallery-lightbox-title"
               initial={{ opacity: 0, scale: 0.9, y: 16 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.92, y: 10 }}
@@ -356,22 +389,25 @@ export function GalleryPageView({
               className="w-full max-w-2xl overflow-hidden rounded-[32px] border-[3px] border-[#0c4a6e] bg-white shadow-[12px_12px_0px_#0c4a6e]"
             >
               <div
-                className={`relative flex aspect-[16/10] w-full flex-col justify-between overflow-hidden bg-gradient-to-br p-6 text-white ${activePhoto.gradient}`}
+                className={`relative flex aspect-[16/10] w-full flex-col justify-between overflow-hidden bg-[#0c4a6e] bg-gradient-to-br p-6 text-white ${activePhoto.gradient}`}
               >
-                {activePhoto.imageUrl && !failedImages[activePhoto.id] && (
-                  <>
-                    <img
-                      src={activePhoto.imageUrl}
-                      alt={activePhoto.title}
-                      onError={() => markImageFailed(activePhoto.id)}
-                      className="absolute inset-0 h-full w-full object-cover"
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#082f49]/85 via-[#082f49]/20 to-black/25"
-                    />
-                  </>
+                {activePhotoUrl && (
+                  <img
+                    src={activePhotoUrl}
+                    alt={activePhoto.title}
+                    onError={() => markImageFailed(activePhoto.id)}
+                    className="absolute inset-0 h-full w-full object-cover"
+                  />
                 )}
+
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-0 bg-gradient-to-t ${
+                    activePhotoUrl
+                      ? "from-[#082f49]/85 via-[#082f49]/20 to-black/25"
+                      : "from-[#082f49]/75 via-[#082f49]/15 to-transparent"
+                  }`}
+                />
 
                 <div className="relative z-10 flex items-center justify-between gap-2">
                   <span className="rounded-full border border-[#0c4a6e] bg-brand-mint px-3.5 py-1 text-xs font-black text-[#0c4a6e]">
@@ -409,7 +445,10 @@ export function GalleryPageView({
                 )}
 
                 <div className="relative z-10">
-                  <h3 className="text-xl font-black leading-snug sm:text-2xl">
+                  <h3
+                    id="gallery-lightbox-title"
+                    className="text-xl font-black leading-snug sm:text-2xl"
+                  >
                     {activePhoto.title}
                   </h3>
                 </div>
@@ -428,15 +467,17 @@ export function GalleryPageView({
                     </span>
                   </div>
 
-                  <a
-                    href={initialDriveUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs font-black text-brand-blue hover:underline"
-                  >
-                    <span>Arsip Google Drive</span>
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
+                  {validDriveUrl && (
+                    <a
+                      href={validDriveUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-xs font-black text-brand-blue hover:underline"
+                    >
+                      <span>Arsip Google Drive</span>
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  )}
                 </div>
                 <p className="text-sm font-medium leading-relaxed text-slate-600">
                   {activePhoto.caption}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Search,
@@ -40,17 +40,27 @@ const SPRING = {
 function CoverBackdrop({
   article,
   className = "",
+  priority = false,
 }: {
   article: NewsArticleItem;
   className?: string;
+  priority?: boolean;
 }) {
   const [imgFailed, setImgFailed] = useState(false);
 
-  if (article.imageUrl && !imgFailed) {
+  useEffect(() => {
+    setImgFailed(false);
+  }, [article.imageUrl]);
+
+  const validImageUrl = article.imageUrl?.trim();
+
+  if (validImageUrl && !imgFailed) {
     return (
       <img
-        src={article.imageUrl}
+        src={validImageUrl}
         alt={article.title}
+        loading={priority ? "eager" : "lazy"}
+        decoding="async"
         onError={() => setImgFailed(true)}
         className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 ${className}`}
       />
@@ -59,8 +69,15 @@ function CoverBackdrop({
 
   return (
     <div
-      className={`h-full w-full bg-gradient-to-br ${article.accentFrom} ${article.accentTo} ${className}`}
-    />
+      className={`relative h-full w-full bg-[#0c4a6e] bg-gradient-to-br from-[#0369a1] via-[#0c4a6e] to-[#082f49] ${className}`}
+    >
+      {article.accentFrom && article.accentTo ? (
+        <div
+          className={`absolute inset-0 bg-gradient-to-br ${article.accentFrom} ${article.accentTo} opacity-75`}
+        />
+      ) : null}
+      <div className="absolute inset-0 bg-[#06263a]/45" />
+    </div>
   );
 }
 
@@ -72,7 +89,23 @@ export function NewsPageView({ initialArticles }: NewsPageViewProps) {
   const [activeArticle, setActiveArticle] = useState<NewsArticleItem | null>(
     null
   );
+  const [modalImgFailed, setModalImgFailed] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setModalImgFailed(false);
+  }, [activeArticle?.id, activeArticle?.imageUrl]);
+
+  useEffect(() => {
+    if (!activeArticle) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setActiveArticle(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeArticle]);
 
   // Pisahkan Berita Utama (1 besar), 2 Berita Sorotan Samping, dan Berita Lainnya
   const { headlineArticle, sideArticles, remainingArticles } = useMemo(() => {
@@ -147,6 +180,11 @@ export function NewsPageView({ initialArticles }: NewsPageViewProps) {
     }
   };
 
+  const activeModalImage =
+    activeArticle?.imageUrl?.trim() && !modalImgFailed
+      ? activeArticle.imageUrl.trim()
+      : "";
+
   return (
     <div className="min-h-screen bg-[#f4faff] pb-20">
       {/* 1. HEADER RINGKAS */}
@@ -185,8 +223,8 @@ export function NewsPageView({ initialArticles }: NewsPageViewProps) {
             >
               {/* Foto Sampul Penuh */}
               <div className="absolute inset-0">
-                <CoverBackdrop article={headlineArticle} />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#06263a]/95 via-[#06263a]/55 to-black/15" />
+                <CoverBackdrop article={headlineArticle} priority />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#06263a]/95 via-[#06263a]/60 to-[#06263a]/20" />
               </div>
 
               {/* Konten Overlay */}
@@ -247,7 +285,7 @@ export function NewsPageView({ initialArticles }: NewsPageViewProps) {
                   >
                     <div className="absolute inset-0">
                       <CoverBackdrop article={article} />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#06263a]/95 via-[#06263a]/50 to-black/15" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#06263a]/95 via-[#06263a]/60 to-[#06263a]/20" />
                     </div>
 
                     <div className="relative z-10 p-5 text-white sm:p-6">
@@ -368,7 +406,7 @@ export function NewsPageView({ initialArticles }: NewsPageViewProps) {
                     {/* Foto Sampul Kartu */}
                     <div className="relative h-48 w-full overflow-hidden bg-[#0c4a6e]">
                       <CoverBackdrop article={article} />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#06263a]/85 via-[#06263a]/25 to-transparent" />
 
                       <span className="absolute top-4 left-4 rounded-full border border-[#0c4a6e] bg-brand-mint px-3 py-1 text-[11px] font-black text-[#0c4a6e]">
                         {article.category}
@@ -422,6 +460,9 @@ export function NewsPageView({ initialArticles }: NewsPageViewProps) {
             className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs"
           >
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="news-modal-title"
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.92, y: 12 }}
@@ -431,11 +472,12 @@ export function NewsPageView({ initialArticles }: NewsPageViewProps) {
             >
               {/* Header Modal dengan Foto Sampul */}
               <div className="relative overflow-hidden bg-[#0c4a6e] text-white">
-                {activeArticle.imageUrl ? (
+                {activeModalImage ? (
                   <div className="relative h-60 w-full sm:h-72">
                     <img
-                      src={activeArticle.imageUrl}
+                      src={activeModalImage}
                       alt={activeArticle.title}
+                      onError={() => setModalImgFailed(true)}
                       className="h-full w-full object-cover"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#06263a] via-[#06263a]/40 to-black/25" />
@@ -452,37 +494,57 @@ export function NewsPageView({ initialArticles }: NewsPageViewProps) {
 
                 <div
                   className={
-                    activeArticle.imageUrl
+                    activeModalImage
                       ? "bg-[#06263a] px-6 pt-3 pb-6 sm:px-8 sm:pb-7"
-                      : `bg-gradient-to-br p-6 sm:p-8 ${activeArticle.accentFrom} ${activeArticle.accentTo}`
+                      : "relative bg-[#0c4a6e] bg-gradient-to-br from-[#0369a1] via-[#0c4a6e] to-[#082f49] p-6 sm:p-8"
                   }
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="rounded-full border border-[#0c4a6e] bg-brand-mint px-3.5 py-1 text-xs font-black text-[#0c4a6e]">
-                      {activeArticle.category}
-                    </span>
-                    {!activeArticle.imageUrl && (
-                      <button
-                        type="button"
-                        onClick={() => setActiveArticle(null)}
-                        aria-label="Tutup artikel"
-                        className="cursor-pointer rounded-full border border-white/40 bg-white/15 p-2 text-white hover:bg-white/30"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    )}
-                  </div>
+                  {!activeModalImage &&
+                  activeArticle.accentFrom &&
+                  activeArticle.accentTo ? (
+                    <>
+                      <div
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${activeArticle.accentFrom} ${activeArticle.accentTo} opacity-70`}
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 bg-[#06263a]/50"
+                      />
+                    </>
+                  ) : null}
 
-                  <h2 className="mt-3.5 text-2xl font-black leading-snug sm:text-3xl">
-                    {activeArticle.title}
-                  </h2>
+                  <div className="relative z-10">
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="rounded-full border border-[#0c4a6e] bg-brand-mint px-3.5 py-1 text-xs font-black text-[#0c4a6e]">
+                        {activeArticle.category}
+                      </span>
+                      {!activeModalImage && (
+                        <button
+                          type="button"
+                          onClick={() => setActiveArticle(null)}
+                          aria-label="Tutup artikel"
+                          className="cursor-pointer rounded-full border border-white/40 bg-white/15 p-2 text-white hover:bg-white/30"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
 
-                  <div className="mt-3 flex flex-wrap items-center gap-3 text-xs font-bold text-sky-100">
-                    <span>{activeArticle.author}</span>
-                    <span>•</span>
-                    <span>{activeArticle.publishedAt}</span>
-                    <span>•</span>
-                    <span>{activeArticle.readTime}</span>
+                    <h2
+                      id="news-modal-title"
+                      className="mt-3.5 text-2xl font-black leading-snug sm:text-3xl"
+                    >
+                      {activeArticle.title}
+                    </h2>
+
+                    <div className="mt-3 flex flex-wrap items-center gap-3 text-xs font-bold text-sky-100">
+                      <span>{activeArticle.author}</span>
+                      <span>•</span>
+                      <span>{activeArticle.publishedAt}</span>
+                      <span>•</span>
+                      <span>{activeArticle.readTime}</span>
+                    </div>
                   </div>
                 </div>
               </div>
