@@ -119,7 +119,7 @@ export function Footer() {
               <div className="flex items-center gap-4 pt-2">
                 <PopSocialIcon
                   platform="Instagram"
-                  handle="@pdipmpemalang"
+                  handle="@pd.ipmpemalang"
                   href={SITE_CONFIG.instagram}
                   description="Ikuti dokumentasi kegiatan, poster kajian, dan update harian PD IPM Pemalang."
                   tone="sky"
