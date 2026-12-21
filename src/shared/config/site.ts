@@ -16,7 +16,7 @@ export const SITE_CONFIG = {
   period: "Periode 2026–2028",
   address: "Gedung Dakwah Muhammadiyah Kab. Pemalang, Jawa Tengah",
   email: "pdipmpemalang@gmail.com",
-  instagram: "https://instagram.com/pd.ipmpemalang",
+  instagram: "https://instagram.com/ipm.pemalang",
   tiktok: "https://tiktok.com/@ipmpemalang",
   youtube: "https://youtube.com/@pdipmpemalang",
 } as const;
