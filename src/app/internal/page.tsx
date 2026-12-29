@@ -7,6 +7,8 @@ import {
   getRoleMeta,
 } from "@/shared/lib/rbac";
 import { internalService } from "@/features/internal/internal.service";
+import { contentService } from "@/features/admin/content.service";
+import { LibraryItem } from "@/features/library/data/library-mock";
 import { InternalShell } from "@/features/internal/components/InternalShell";
 import { InternalWorkspaceClient } from "@/features/internal/components/InternalWorkspaceClient";
 
@@ -58,6 +60,11 @@ async function InternalContent() {
     ? await internalService.listDivisionRecords(user)
     : [];
 
+  const libraryItems: LibraryItem[] =
+    user.role === "BIDANG_PIP"
+      ? await contentService.getSection("library")
+      : [];
+
   return (
     <InternalShell
       user={user}
@@ -73,6 +80,7 @@ async function InternalContent() {
         initialKaders={kaders}
         initialBranches={branches}
         initialDivisionRecords={divisionRecords}
+        initialLibraryItems={libraryItems}
       />
     </InternalShell>
   );

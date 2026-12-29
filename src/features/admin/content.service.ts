@@ -11,6 +11,7 @@ import {
   ContentRepository,
   contentRepository,
 } from "@/features/admin/content.repository";
+import { validateLibraryList } from "@/features/library/library.dto";
 import { ValidationError } from "@/shared/lib/errors";
 
 export class ContentService {
@@ -58,13 +59,21 @@ export class ContentService {
       case "profile": {
         if (!rawPayload || typeof rawPayload !== "object") {
           throw new ValidationError([
-            { field: "data", message: "Format data profil organisasi tidak valid." },
+            {
+              field: "data",
+              message: "Format data profil organisasi tidak valid.",
+            },
           ]);
         }
         return this.repo.updateSection(
           "profile",
           rawPayload as CmsStoreData["profile"]
         );
+      }
+
+      case "library": {
+        const validated = validateLibraryList(rawPayload);
+        return this.repo.updateSection("library", validated);
       }
     }
   }

@@ -14,6 +14,7 @@ const SECTION_PUBLIC_PATHS: Record<CmsSection, string[]> = {
   structure: ["/profil/struktur"],
   branches: ["/", "/pc-pr"],
   profile: ["/", "/profil/organisasi"],
+  library: ["/", "/perpustakaan"],
 };
 
 export async function GET(

@@ -1,11 +1,24 @@
 "use client";
 
 import { ChangeEvent, useRef, useState } from "react";
-import { Upload, Trash2, Loader2, Image as ImageIcon, AlertCircle } from "lucide-react";
+import {
+  Upload,
+  Trash2,
+  Loader2,
+  Image as ImageIcon,
+  AlertCircle,
+} from "lucide-react";
 
 interface AdminImageUploadFieldProps {
   label: string;
-  folder: "galeri" | "pengurus" | "pc" | "pr" | "berita" | "brand";
+  folder:
+    | "galeri"
+    | "pengurus"
+    | "pc"
+    | "pr"
+    | "berita"
+    | "brand"
+    | "perpustakaan";
   value?: string;
   helperText?: string;
   onChange: (newUrl: string) => void;

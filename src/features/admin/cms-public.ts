@@ -85,6 +85,15 @@ function sanitizeBranches(
   }));
 }
 
+function sanitizeLibrary(
+  library: CmsStoreData["library"]
+): CmsStoreData["library"] {
+  return (library ?? []).map((item) => ({
+    ...item,
+    coverUrl: sanitizeAssetUrl(item.coverUrl) || undefined,
+  }));
+}
+
 /** Versi ter-cache khusus generateMetadata() agar tidak memicu Blocking Route di Next.js 16 */
 export async function getCachedPublicNewsForMetadata() {
   "use cache";
@@ -99,6 +108,13 @@ export async function getCachedPublicEventsForMetadata() {
   return contentRepository.getSection("events");
 }
 
+export async function getCachedPublicLibraryForMetadata() {
+  "use cache";
+  cacheLife("minutes");
+  const library = await contentRepository.getSection("library");
+  return sanitizeLibrary(library);
+}
+
 export async function getPublicCmsStore(): Promise<CmsStoreData> {
   await connection();
   const store = await contentRepository.readStore();
@@ -109,6 +125,7 @@ export async function getPublicCmsStore(): Promise<CmsStoreData> {
     gallery: sanitizeGallery(store.gallery),
     structure: sanitizeStructure(store.structure),
     branches: sanitizeBranches(store.branches),
+    library: sanitizeLibrary(store.library),
   };
 }
 
@@ -144,4 +161,10 @@ export async function getPublicBranches() {
 export async function getPublicProfile() {
   await connection();
   return contentRepository.getSection("profile");
+}
+
+export async function getPublicLibrary() {
+  await connection();
+  const library = await contentRepository.getSection("library");
+  return sanitizeLibrary(library);
 }

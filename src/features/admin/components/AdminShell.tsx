@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   LayoutDashboard,
   Newspaper,
+  Library,
   Calendar,
   Images,
   Users,
@@ -46,6 +47,15 @@ export const ADMIN_NAV_ITEMS = [
     href: "/admin/berita",
     icon: Newspaper,
     badge: "CRUD",
+  },
+  {
+    label: "Perpustakaan",
+    shortLabel: "Pustaka",
+    pageTitle: "Perpustakaan Digital",
+    pageSubtitle: "Kelola E-book, Karya Ilmiah (Drive), Artikel, dan Opini",
+    href: "/admin/perpustakaan",
+    icon: Library,
+    badge: "PIP",
   },
   {
     label: "Agenda Kegiatan",
@@ -293,12 +303,8 @@ export function AdminShell({ admin, children }: AdminShellProps) {
 
       {/* Area Konten Utama */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* =========================================================
-            HEADER PANEL ADMIN MODERN (TANPA TOMBOL LIHAT WEBSITE)
-           ========================================================= */}
         <header className="sticky top-0 z-30 border-b-2 border-sky-200/80 bg-white/90 px-4 py-3 backdrop-blur-md sm:px-6 lg:border-b-[3px] lg:border-[#0c4a6e] lg:px-8 lg:py-3.5">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
-            {/* Kiri: Tombol Menu Mobile + Logo Mini Mobile + Judul Halaman Dinamis */}
             <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
@@ -325,15 +331,12 @@ export function AdminShell({ admin, children }: AdminShellProps) {
               </div>
             </div>
 
-            {/* Kanan: Kapsul Identitas Admin Modern (Bersih & Rapi di HP maupun Desktop) */}
             <div className="flex shrink-0 items-center gap-2.5">
-              {/* Badge Status Live Khusus Mobile */}
               <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-brand-mint-light px-2.5 py-1 text-[10px] font-black text-emerald-900 sm:hidden">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-600" />
                 <span>Live</span>
               </span>
 
-              {/* Kartu Profil Admin */}
               <div className="flex items-center gap-2.5 rounded-full border-2 border-[#0c4a6e] bg-gradient-to-r from-brand-ice to-white py-1 pr-1.5 pl-1.5 shadow-[2px_2px_0px_#0c4a6e] sm:pr-3.5">
                 <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-[#0c4a6e] bg-gradient-to-br from-[#0c4a6e] to-[#0284c7] text-xs font-black text-brand-mint">
                   {adminInitials}
@@ -353,15 +356,12 @@ export function AdminShell({ admin, children }: AdminShellProps) {
           </div>
         </header>
 
-        {/* Isi Halaman Admin (Padding bawah ekstra di mobile agar tidak tertutup bottom dock) */}
         <main className="flex-1 px-4 pt-4 pb-26 sm:px-6 sm:pt-6 lg:px-8 lg:py-8">
           {children}
         </main>
       </div>
 
-      {/* =========================================================
-          FLOATING BOTTOM NAVIGATION BAR (KHUSUS DEVICE MOBILE)
-         ========================================================= */}
+      {/* Floating Bottom Navigation Bar (Mobile) */}
       <nav
         aria-label="Navigasi cepat mobile"
         className="fixed inset-x-3 bottom-3 z-40 lg:hidden"

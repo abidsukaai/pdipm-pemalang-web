@@ -15,6 +15,7 @@ import {
   SubRegion,
 } from "@/features/branches/data/branches-mock";
 import { ORGANIZATION_PROFILE } from "@/features/profile/data/organization-mock";
+import { LibraryItem } from "@/features/library/data/library-mock";
 
 export type CmsSection =
   | "news"
@@ -22,7 +23,8 @@ export type CmsSection =
   | "gallery"
   | "structure"
   | "branches"
-  | "profile";
+  | "profile"
+  | "library";
 
 export interface GallerySectionData {
   driveUrl: string;
@@ -46,6 +48,7 @@ export interface CmsStoreData {
   structure: StructureSectionData;
   branches: CabangItem[];
   profile: typeof ORGANIZATION_PROFILE;
+  library: LibraryItem[];
   updatedAt: string;
 }
 
@@ -56,6 +59,7 @@ const VALID_SECTIONS: CmsSection[] = [
   "structure",
   "branches",
   "profile",
+  "library",
 ];
 
 const VALID_ARTICLE_CATEGORIES: ArticleCategory[] = [
@@ -641,7 +645,7 @@ export function validateBranchesList(raw: unknown): CabangItem[] {
       skNumber:
         typeof r.skNumber === "string" && r.skNumber.trim()
           ? r.skNumber.trim()
-          : "001-KEP/PD IPM-PML/2025",
+          : "001-KEP/PD IPM-PML/2026",
       skPeriod:
         typeof r.skPeriod === "string" && r.skPeriod.trim()
           ? r.skPeriod.trim()

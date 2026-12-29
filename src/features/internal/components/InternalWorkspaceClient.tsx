@@ -16,6 +16,7 @@ import {
   Wallet,
   Users,
   FolderKanban,
+  Library,
   Plus,
   Trash2,
   CheckCircle2,
@@ -39,6 +40,8 @@ import {
   WorkProgramItem,
 } from "@/features/internal/internal.dto";
 import { KaderBranchExplorer } from "@/features/internal/components/KaderBranchExplorer";
+import { LibraryItem } from "@/features/library/data/library-mock";
+import { LibraryManager } from "@/features/library/components/LibraryManager";
 import { ALL_INTERNAL_ROLES, getRoleMeta, ROLE_META } from "@/shared/lib/rbac";
 
 interface InternalWorkspaceClientProps {
@@ -50,9 +53,10 @@ interface InternalWorkspaceClientProps {
   initialKaders: KaderItem[];
   initialBranches: BranchDirectoryItem[];
   initialDivisionRecords: DivisionRecordItem[];
+  initialLibraryItems?: LibraryItem[];
 }
 
-type WorkspaceTab = "proker" | "disposisi" | "khusus";
+type WorkspaceTab = "proker" | "disposisi" | "khusus" | "perpustakaan";
 
 async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
   const res = await fetch(url, {
@@ -97,10 +101,17 @@ export function InternalWorkspaceClient({
   initialKaders,
   initialBranches,
   initialDivisionRecords,
+  initialLibraryItems = [],
 }: InternalWorkspaceClientProps) {
   const roleMeta = getRoleMeta(user.role);
+  const isBidangPip = user.role === "BIDANG_PIP";
+
   const [activeTab, setActiveTab] = useState<WorkspaceTab>(
-    user.role === "BIDANG_PERKADERAN" ? "khusus" : "proker"
+    user.role === "BIDANG_PERKADERAN"
+      ? "khusus"
+      : isBidangPip
+      ? "perpustakaan"
+      : "proker"
   );
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
@@ -119,6 +130,9 @@ export function InternalWorkspaceClient({
   const [kadersCount, setKadersCount] = useState<number>(initialKaders.length);
   const [divisionRecords, setDivisionRecords] = useState<DivisionRecordItem[]>(
     initialDivisionRecords
+  );
+  const [libraryCount, setLibraryCount] = useState<number>(
+    initialLibraryItems.length
   );
 
   // Form Proker
@@ -199,6 +213,37 @@ export function InternalWorkspaceClient({
       : user.role === "BIDANG_PERKADERAN"
       ? Users
       : FolderKanban;
+
+  const workspaceTabs: Array<{
+    id: WorkspaceTab;
+    label: string;
+    icon: typeof ClipboardList;
+  }> = [
+    ...(isBidangPip
+      ? [
+          {
+            id: "perpustakaan" as const,
+            label: `Perpustakaan (${libraryCount})`,
+            icon: Library,
+          },
+        ]
+      : []),
+    {
+      id: "khusus",
+      label: specialTabLabel,
+      icon: SpecialIcon,
+    },
+    {
+      id: "proker",
+      label: `Program Kerja (${prokers.length})`,
+      icon: ClipboardList,
+    },
+    {
+      id: "disposisi",
+      label: `Disposisi Ketum (${dispositions.length})`,
+      icon: MessageSquareText,
+    },
+  ];
 
   // =========================================================
   // HANDLERS
@@ -302,7 +347,8 @@ export function InternalWorkspaceClient({
     } catch (err) {
       setFeedback({
         type: "error",
-        text: err instanceof Error ? err.message : "Gagal menanggapi disposisi.",
+        text:
+          err instanceof Error ? err.message : "Gagal menanggapi disposisi.",
       });
     } finally {
       setIsSubmitting(false);
@@ -453,25 +499,7 @@ export function InternalWorkspaceClient({
     <div className="space-y-6">
       {/* Navigasi Tab Workspace */}
       <div className="flex flex-wrap gap-2">
-        {(
-          [
-            {
-              id: "khusus",
-              label: specialTabLabel,
-              icon: SpecialIcon,
-            },
-            {
-              id: "proker",
-              label: `Program Kerja (${prokers.length})`,
-              icon: ClipboardList,
-            },
-            {
-              id: "disposisi",
-              label: `Disposisi Ketum (${dispositions.length})`,
-              icon: MessageSquareText,
-            },
-          ] as const
-        ).map((tab) => {
+        {workspaceTabs.map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
           return (
@@ -511,6 +539,17 @@ export function InternalWorkspaceClient({
           )}
           <span>{feedback.text}</span>
         </div>
+      )}
+
+      {/* =========================================================
+          TAB KHUSUS BIDANG PIP: PERPUSTAKAAN DIGITAL
+         ========================================================= */}
+      {activeTab === "perpustakaan" && isBidangPip && (
+        <LibraryManager
+          initialItems={initialLibraryItems}
+          roleLabel="Bidang PIP"
+          onItemsChange={(next) => setLibraryCount(next.length)}
+        />
       )}
 
       {/* =========================================================

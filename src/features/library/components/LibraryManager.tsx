@@ -1,0 +1,846 @@
+"use client";
+
+import { FormEvent, useMemo, useState } from "react";
+import {
+  AlertCircle,
+  BookOpen,
+  CheckCircle2,
+  ExternalLink,
+  FileText,
+  GraduationCap,
+  Library,
+  Loader2,
+  Lock,
+  Pencil,
+  PenLine,
+  Plus,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
+import { AdminImageUploadField } from "@/features/admin/components/AdminImageUploadField";
+import {
+  extractGoogleDriveFileId,
+  isDrivePdfCategory,
+  LIBRARY_CATEGORIES,
+  LibraryCategory,
+  LibraryItem,
+} from "@/features/library/data/library-mock";
+
+interface LibraryManagerProps {
+  initialItems: LibraryItem[];
+  roleLabel?: string;
+  onItemsChange?: (next: LibraryItem[]) => void;
+}
+
+interface LibraryFormState {
+  id?: string;
+  slug?: string;
+  title: string;
+  category: LibraryCategory;
+  author: string;
+  publishedAt: string;
+  year: string;
+  readTime: string;
+  pagesLabel: string;
+  summary: string;
+  coverUrl: string;
+  driveUrl: string;
+  contentText: string;
+  featured: boolean;
+}
+
+function getTodayLabel(): string {
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(new Date());
+}
+
+function createEmptyForm(defaultCategory: LibraryCategory = "E-book"): LibraryFormState {
+  return {
+    title: "",
+    category: defaultCategory,
+    author: "Bidang PIP PD IPM Pemalang",
+    publishedAt: getTodayLabel(),
+    year: String(new Date().getFullYear()),
+    readTime: "4 menit baca",
+    pagesLabel: "",
+    summary: "",
+    coverUrl: "",
+    driveUrl: "",
+    contentText: "",
+    featured: false,
+  };
+}
+
+function itemToForm(item: LibraryItem): LibraryFormState {
+  return {
+    id: item.id,
+    slug: item.slug,
+    title: item.title,
+    category: item.category,
+    author: item.author,
+    publishedAt: item.publishedAt,
+    year: item.year ?? "",
+    readTime: item.readTime ?? "4 menit baca",
+    pagesLabel: item.pagesLabel ?? "",
+    summary: item.summary,
+    coverUrl: item.coverUrl ?? "",
+    driveUrl: item.driveUrl ?? "",
+    contentText: (item.content ?? []).join("\n\n"),
+    featured: Boolean(item.featured),
+  };
+}
+
+function CategoryBadgeIcon({ category }: { category: LibraryCategory }) {
+  switch (category) {
+    case "E-book":
+      return <BookOpen className="h-3 w-3" />;
+    case "Karya Ilmiah":
+      return <GraduationCap className="h-3 w-3" />;
+    case "Artikel":
+      return <FileText className="h-3 w-3" />;
+    case "Opini":
+      return <PenLine className="h-3 w-3" />;
+  }
+}
+
+export function LibraryManager({
+  initialItems,
+  roleLabel = "Admin & Bidang PIP",
+  onItemsChange,
+}: LibraryManagerProps) {
+  const [items, setItems] = useState<LibraryItem[]>(initialItems);
+  const [filterCategory, setFilterCategory] = useState<"ALL" | LibraryCategory>(
+    "ALL"
+  );
+  const [searchQuery, setSearchQuery] = useState("");
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const [form, setForm] = useState<LibraryFormState>(() => createEmptyForm());
+  const [isSaving, setIsSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  const countsByCategory = useMemo(() => {
+    const map: Record<LibraryCategory, number> = {
+      "E-book": 0,
+      "Karya Ilmiah": 0,
+      Artikel: 0,
+      Opini: 0,
+    };
+    for (const item of items) {
+      map[item.category] = (map[item.category] ?? 0) + 1;
+    }
+    return map;
+  }, [items]);
+
+  const filteredItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return items
+      .map((item, originalIndex) => ({ item, originalIndex }))
+      .filter(({ item }) => {
+        const matchCat =
+          filterCategory === "ALL" || item.category === filterCategory;
+        if (!matchCat) return false;
+        if (!q) return true;
+        return (
+          item.title.toLowerCase().includes(q) ||
+          item.author.toLowerCase().includes(q) ||
+          item.summary.toLowerCase().includes(q)
+        );
+      });
+  }, [items, filterCategory, searchQuery]);
+
+  const persistLibrary = async (
+    nextItems: LibraryItem[],
+    successFallback: string
+  ): Promise<boolean> => {
+    setIsSaving(true);
+    setFormError(null);
+    setFeedback(null);
+
+    try {
+      const res = await fetch("/api/library", {
+        method: "PUT",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ data: nextItems }),
+      });
+
+      const body = (await res.json().catch(() => null)) as {
+        data?: LibraryItem[];
+        message?: string;
+        detail?: string;
+        errors?: { message: string }[];
+      } | null;
+
+      if (!res.ok) {
+        const errMsg =
+          body?.errors?.[0]?.message ||
+          body?.detail ||
+          `Gagal menyimpan perubahan (${res.status}).`;
+        throw new Error(errMsg);
+      }
+
+      const savedItems = Array.isArray(body?.data) ? body.data : nextItems;
+      setItems(savedItems);
+      onItemsChange?.(savedItems);
+      setFeedback({
+        type: "success",
+        text: body?.message || successFallback,
+      });
+      return true;
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Terjadi kendala saat menyimpan.";
+      setFormError(msg);
+      setFeedback({ type: "error", text: msg });
+      return false;
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const openCreateModal = () => {
+    const defaultCat: LibraryCategory =
+      filterCategory === "ALL" ? "E-book" : filterCategory;
+    setEditingIndex(null);
+    setForm(createEmptyForm(defaultCat));
+    setFormError(null);
+    setModalOpen(true);
+  };
+
+  const openEditModal = (originalIndex: number) => {
+    const target = items[originalIndex];
+    if (!target) return;
+    setEditingIndex(originalIndex);
+    setForm(itemToForm(target));
+    setFormError(null);
+    setModalOpen(true);
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+
+    const isPdf = isDrivePdfCategory(form.category);
+    const trimmedTitle = form.title.trim();
+    const trimmedAuthor = form.author.trim();
+    const trimmedSummary = form.summary.trim();
+    const trimmedDriveUrl = form.driveUrl.trim();
+    const paragraphs = form.contentText
+      .split(/\r?\n+/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+
+    if (!trimmedTitle || !trimmedAuthor || !trimmedSummary) {
+      setFormError("Judul, penulis, dan ringkasan wajib diisi.");
+      return;
+    }
+
+    if (isPdf) {
+      if (!trimmedDriveUrl || !extractGoogleDriveFileId(trimmedDriveUrl)) {
+        setFormError(
+          "Tautan Google Drive PDF tidak valid. Salin link file dari Google Drive (contoh: https://drive.google.com/file/d/.../view)."
+        );
+        return;
+      }
+    } else if (paragraphs.length === 0) {
+      setFormError(
+        `Isi tulisan wajib diisi minimal 1 paragraf untuk kategori ${form.category}.`
+      );
+      return;
+    }
+
+    const payloadItem: LibraryItem = {
+      id: form.id || `lib-${Date.now()}`,
+      slug: editingIndex !== null ? form.slug || "" : "",
+      title: trimmedTitle,
+      category: form.category,
+      author: trimmedAuthor,
+      publishedAt: form.publishedAt.trim() || getTodayLabel(),
+      year: form.year.trim() || undefined,
+      readTime: isPdf ? undefined : form.readTime.trim() || "4 menit baca",
+      pagesLabel: isPdf ? form.pagesLabel.trim() || undefined : undefined,
+      summary: trimmedSummary,
+      coverUrl: form.coverUrl.trim() || undefined,
+      driveUrl: isPdf ? trimmedDriveUrl : undefined,
+      content: isPdf ? [] : paragraphs,
+      featured: form.featured,
+    };
+
+    const nextItems =
+      editingIndex !== null
+        ? items.map((item, idx) => (idx === editingIndex ? payloadItem : item))
+        : [payloadItem, ...items];
+
+    const ok = await persistLibrary(
+      nextItems,
+      editingIndex !== null
+        ? "Koleksi Perpustakaan berhasil diperbarui."
+        : "Koleksi baru berhasil ditambahkan ke Perpustakaan."
+    );
+
+    if (ok) {
+      setModalOpen(false);
+    }
+  };
+
+  const handleDelete = async (originalIndex: number) => {
+    const target = items[originalIndex];
+    if (!target) return;
+    if (
+      !window.confirm(
+        `Hapus "${target.title}" (${target.category}) dari Perpustakaan Digital?`
+      )
+    ) {
+      return;
+    }
+
+    const nextItems = items.filter((_, idx) => idx !== originalIndex);
+    await persistLibrary(nextItems, "Koleksi berhasil dihapus.");
+  };
+
+  const isFormPdf = isDrivePdfCategory(form.category);
+  const detectedDriveId = extractGoogleDriveFileId(form.driveUrl);
+
+  return (
+    <div className="space-y-5">
+      {/* Header & Tombol Tambah */}
+      <div className="flex flex-col justify-between gap-4 rounded-3xl border-[3px] border-[#0c4a6e] bg-white p-5 shadow-[6px_6px_0px_#0c4a6e] sm:flex-row sm:items-center">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#0c4a6e] bg-brand-mint px-3 py-0.5 text-[11px] font-black text-[#0c4a6e]">
+              <Library className="h-3.5 w-3.5" />
+              <span>Akses: {roleLabel}</span>
+            </span>
+            <span className="rounded-full bg-sky-100 px-3 py-0.5 text-[11px] font-black text-[#0c4a6e]">
+              Total {items.length} Koleksi
+            </span>
+          </div>
+          <h2 className="mt-2 text-lg font-black text-[#0c4a6e] sm:text-xl">
+            Kelola Perpustakaan Digital PD IPM Pemalang
+          </h2>
+          <p className="mt-0.5 text-xs font-semibold text-slate-600">
+            E-book &amp; Karya Ilmiah memakai tautan PDF Google Drive (mode baca saja), sedangkan Artikel &amp; Opini ditulis langsung di website.
+          </p>
+        </div>
+
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <a
+            href="/perpustakaan"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#0c4a6e] bg-white px-4 py-2.5 text-xs font-black text-[#0c4a6e] hover:bg-brand-ice"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+            <span>Lihat Halaman Publik</span>
+          </a>
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border-2 border-[#0c4a6e] bg-brand-mint px-5 py-2.5 text-xs font-black text-[#0c4a6e] shadow-[3px_3px_0px_#0c4a6e] transition-transform hover:-translate-y-0.5 active:scale-95"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Tambah Koleksi</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Feedback Banner */}
+      {feedback && (
+        <div
+          className={`flex items-start gap-2 rounded-2xl border-2 p-3.5 text-xs font-bold ${
+            feedback.type === "success"
+              ? "border-emerald-600 bg-emerald-50 text-emerald-900"
+              : "border-rose-500 bg-rose-50 text-rose-800"
+          }`}
+        >
+          {feedback.type === "success" ? (
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+          ) : (
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          )}
+          <span>{feedback.text}</span>
+        </div>
+      )}
+
+      {/* Filter & Pencarian */}
+      <div className="space-y-3 rounded-3xl border-2 border-[#0c4a6e] bg-white p-4">
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setFilterCategory("ALL")}
+            className={`cursor-pointer rounded-full border-2 px-3.5 py-1.5 text-xs font-black transition-all ${
+              filterCategory === "ALL"
+                ? "border-[#0c4a6e] bg-[#0c4a6e] text-brand-mint"
+                : "border-sky-200 bg-brand-ice/70 text-[#0c4a6e] hover:border-[#0c4a6e]"
+            }`}
+          >
+            Semua ({items.length})
+          </button>
+          {LIBRARY_CATEGORIES.map((cat) => (
+            <button
+              key={cat.slug}
+              type="button"
+              onClick={() => setFilterCategory(cat.label)}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border-2 px-3.5 py-1.5 text-xs font-black transition-all ${
+                filterCategory === cat.label
+                  ? "border-[#0c4a6e] bg-[#0c4a6e] text-brand-mint"
+                  : "border-sky-200 bg-brand-ice/70 text-[#0c4a6e] hover:border-[#0c4a6e]"
+              }`}
+            >
+              <CategoryBadgeIcon category={cat.label} />
+              <span>
+                {cat.label} ({countsByCategory[cat.label] ?? 0})
+              </span>
+            </button>
+          ))}
+        </div>
+
+        <div className="relative">
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-brand-blue" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Cari judul atau penulis koleksi..."
+            className="w-full rounded-2xl border-2 border-sky-100 bg-brand-ice/60 py-2 pr-9 pl-10 text-xs font-bold text-[#0c4a6e] focus:border-[#0c4a6e] focus:bg-white focus:outline-none sm:text-sm"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              aria-label="Hapus pencarian"
+              className="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer rounded-full bg-slate-200 p-1 text-slate-600"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Daftar Koleksi */}
+      {filteredItems.length === 0 ? (
+        <div className="rounded-3xl border-2 border-dashed border-sky-300 bg-white p-8 text-center">
+          <Library className="mx-auto h-9 w-9 text-brand-blue" />
+          <p className="mt-2 text-sm font-black text-[#0c4a6e]">
+            Belum ada koleksi pada filter ini
+          </p>
+          <p className="mt-1 text-xs font-semibold text-slate-500">
+            Klik tombol &ldquo;Tambah Koleksi&rdquo; di kanan atas untuk mengunggah E-book, Karya Ilmiah, Artikel, atau Opini.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {filteredItems.map(({ item, originalIndex }) => {
+            const isPdf = isDrivePdfCategory(item.category);
+            return (
+              <div
+                key={item.id}
+                className="flex flex-col justify-between gap-4 rounded-3xl border-2 border-[#0c4a6e] bg-white p-4 shadow-[4px_4px_0px_#0c4a6e]"
+              >
+                <div className="flex gap-3.5">
+                  {/* Thumbnail Sampul */}
+                  <div className="flex h-24 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-[#0c4a6e] bg-brand-ice">
+                    {item.coverUrl ? (
+                      <img
+                        src={item.coverUrl}
+                        alt={item.title}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <Library className="h-6 w-6 text-brand-blue" />
+                    )}
+                  </div>
+
+                  {/* Info */}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[#0c4a6e] bg-brand-mint px-2.5 py-0.5 text-[10px] font-black text-[#0c4a6e]">
+                        <CategoryBadgeIcon category={item.category} />
+                        <span>{item.category}</span>
+                      </span>
+                      {isPdf && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#0c4a6e] px-2 py-0.5 text-[10px] font-black text-sky-100">
+                          <Lock className="h-2.5 w-2.5 text-brand-mint" />
+                          <span>Drive PDF</span>
+                        </span>
+                      )}
+                    </div>
+
+                    <h3 className="mt-1.5 line-clamp-2 text-sm font-black text-[#0c4a6e]">
+                      {item.title}
+                    </h3>
+                    <p className="mt-0.5 text-[11px] font-bold text-slate-500">
+                      {item.author} • {item.year || item.publishedAt}
+                    </p>
+                    <p className="mt-1 line-clamp-2 text-xs font-semibold text-slate-600">
+                      {item.summary}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Tombol Aksi */}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-sky-100 pt-3">
+                  <a
+                    href={`/perpustakaan/${encodeURIComponent(item.slug)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-black text-brand-blue hover:underline"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    <span>Pratinjau</span>
+                  </a>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={isSaving}
+                      onClick={() => openEditModal(originalIndex)}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-full border-2 border-[#0c4a6e] bg-brand-ice px-3 py-1 text-xs font-black text-[#0c4a6e] hover:bg-sky-100 disabled:opacity-50"
+                    >
+                      <Pencil className="h-3 w-3" />
+                      <span>Edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isSaving}
+                      onClick={() => handleDelete(originalIndex)}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-full border-2 border-rose-500 bg-rose-50 px-3 py-1 text-xs font-black text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      <span>Hapus</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Modal Tambah / Edit Koleksi */}
+      {modalOpen && (
+        <div
+          onClick={() => !isSaving && setModalOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-3 backdrop-blur-xs sm:p-5"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-[28px] border-[3px] border-[#0c4a6e] bg-white shadow-[10px_10px_0px_#0c4a6e]"
+          >
+            {/* Header Modal */}
+            <div className="flex items-center justify-between bg-[#0c4a6e] px-5 py-4 text-white">
+              <div>
+                <h3 className="text-base font-black sm:text-lg">
+                  {editingIndex !== null
+                    ? "Edit Koleksi Perpustakaan"
+                    : "Tambah Koleksi Perpustakaan"}
+                </h3>
+                <p className="text-[11px] font-bold text-sky-200">
+                  Pilih kategori terlebih dahulu — kolom input otomatis menyesuaikan.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={isSaving}
+                onClick={() => setModalOpen(false)}
+                aria-label="Tutup modal"
+                className="cursor-pointer rounded-full bg-white/15 p-1.5 text-white hover:bg-white/25"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Body Form */}
+            <form
+              onSubmit={handleSubmit}
+              className="flex-1 space-y-4 overflow-y-auto p-5"
+            >
+              {formError && (
+                <div className="flex items-start gap-2 rounded-2xl border-2 border-rose-500 bg-rose-50 p-3 text-xs font-bold text-rose-800">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{formError}</span>
+                </div>
+              )}
+
+              {/* Pilih 4 Kategori */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-black uppercase tracking-wider text-[#0c4a6e]">
+                  Kategori Koleksi
+                </label>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {LIBRARY_CATEGORIES.map((cat) => {
+                    const active = form.category === cat.label;
+                    return (
+                      <button
+                        key={cat.slug}
+                        type="button"
+                        onClick={() =>
+                          setForm((prev) => ({ ...prev, category: cat.label }))
+                        }
+                        className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl border-2 px-3 py-2.5 text-xs font-black transition-all ${
+                          active
+                            ? "border-[#0c4a6e] bg-[#0c4a6e] text-brand-mint shadow-[2px_2px_0px_#4ade80]"
+                            : "border-sky-200 bg-brand-ice/60 text-[#0c4a6e] hover:border-[#0c4a6e]"
+                        }`}
+                      >
+                        <CategoryBadgeIcon category={cat.label} />
+                        <span>{cat.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Sampul Cover (Opsional) */}
+              <AdminImageUploadField
+                label="Sampul / Cover (Opsional)"
+                folder="perpustakaan"
+                value={form.coverUrl}
+                helperText="Bisa unggah gambar sampul JPG/PNG/WebP (maks. 5 MB). Kosongkan jika ingin memakai desain sampul bawaan."
+                onChange={(url) =>
+                  setForm((prev) => ({ ...prev, coverUrl: url }))
+                }
+              />
+
+              {/* Judul */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-black uppercase tracking-wider text-[#0c4a6e]">
+                  Judul {form.category} *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={form.title}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, title: e.target.value }))
+                  }
+                  placeholder={
+                    isFormPdf
+                      ? "Contoh: Modul Pelatihan Kader Taruna Melati 1 PD IPM Pemalang"
+                      : "Contoh: Menumbuhkan Budaya Literasi Pelajar di Era Digital"
+                  }
+                  className="w-full rounded-2xl border-2 border-sky-200 px-3.5 py-2.5 text-sm font-bold text-[#0c4a6e] focus:border-[#0c4a6e] focus:outline-none"
+                />
+              </div>
+
+              {/* Penulis & Tahun/Tanggal */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-black uppercase tracking-wider text-[#0c4a6e]">
+                    Penulis / Penyusun *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={form.author}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, author: e.target.value }))
+                    }
+                    placeholder="Nama penulis atau tim bidang"
+                    className="w-full rounded-2xl border-2 border-sky-200 px-3.5 py-2 text-sm font-bold text-[#0c4a6e] focus:border-[#0c4a6e] focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-black uppercase tracking-wider text-[#0c4a6e]">
+                    {isFormPdf ? "Tahun Terbit" : "Tanggal Publikasi"}
+                  </label>
+                  {isFormPdf ? (
+                    <input
+                      type="text"
+                      value={form.year}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, year: e.target.value }))
+                      }
+                      placeholder="2026"
+                      className="w-full rounded-2xl border-2 border-sky-200 px-3.5 py-2 text-sm font-bold text-[#0c4a6e] focus:border-[#0c4a6e] focus:outline-none"
+                    />
+                  ) : (
+                    <input
+                      type="text"
+                      value={form.publishedAt}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          publishedAt: e.target.value,
+                        }))
+                      }
+                      placeholder="29 Desember 2026"
+                      className="w-full rounded-2xl border-2 border-sky-200 px-3.5 py-2 text-sm font-bold text-[#0c4a6e] focus:border-[#0c4a6e] focus:outline-none"
+                    />
+                  )}
+                </div>
+              </div>
+
+              {/* Meta Tambahan: Jumlah Halaman (PDF) atau Waktu Baca (Artikel/Opini) */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-black uppercase tracking-wider text-[#0c4a6e]">
+                  {isFormPdf
+                    ? "Keterangan Halaman (Opsional)"
+                    : "Estimasi Waktu Baca"}
+                </label>
+                {isFormPdf ? (
+                  <input
+                    type="text"
+                    value={form.pagesLabel}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        pagesLabel: e.target.value,
+                      }))
+                    }
+                    placeholder="Contoh: 48 halaman"
+                    className="w-full rounded-2xl border-2 border-sky-200 px-3.5 py-2 text-sm font-bold text-[#0c4a6e] focus:border-[#0c4a6e] focus:outline-none"
+                  />
+                ) : (
+                  <input
+                    type="text"
+                    value={form.readTime}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        readTime: e.target.value,
+                      }))
+                    }
+                    placeholder="Contoh: 5 menit baca"
+                    className="w-full rounded-2xl border-2 border-sky-200 px-3.5 py-2 text-sm font-bold text-[#0c4a6e] focus:border-[#0c4a6e] focus:outline-none"
+                  />
+                )}
+              </div>
+
+              {/* Ringkasan / Abstrak */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-black uppercase tracking-wider text-[#0c4a6e]">
+                  {isFormPdf ? "Sinopsis / Abstrak Singkat *" : "Ringkasan Tulisan *"}
+                </label>
+                <textarea
+                  rows={2}
+                  required
+                  value={form.summary}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, summary: e.target.value }))
+                  }
+                  placeholder="Tuliskan gambaran singkat isi bacaan agar pengunjung tertarik membaca..."
+                  className="w-full rounded-2xl border-2 border-sky-200 px-3.5 py-2.5 text-sm font-bold text-[#0c4a6e] focus:border-[#0c4a6e] focus:outline-none"
+                />
+              </div>
+
+              {/* KONDISIONAL: LINK GOOGLE DRIVE PDF vs EDITOR TEKS ARTIKEL/OPINI */}
+              {isFormPdf ? (
+                <div className="space-y-2.5 rounded-2xl border-2 border-[#0c4a6e] bg-brand-ice/70 p-4">
+                  <label className="block text-xs font-black uppercase tracking-wider text-[#0c4a6e]">
+                    Tautan PDF Google Drive * (Mode Baca Saja)
+                  </label>
+                  <input
+                    type="url"
+                    required
+                    value={form.driveUrl}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, driveUrl: e.target.value }))
+                    }
+                    placeholder="https://drive.google.com/file/d/xxxxxxxxxxxx/view?usp=sharing"
+                    className="w-full rounded-xl border-2 border-sky-200 bg-white px-3.5 py-2.5 text-xs font-bold text-[#0c4a6e] focus:border-[#0c4a6e] focus:outline-none sm:text-sm"
+                  />
+
+                  {form.driveUrl.trim() && (
+                    <p
+                      className={`flex items-center gap-1.5 text-xs font-extrabold ${
+                        detectedDriveId ? "text-emerald-700" : "text-rose-600"
+                      }`}
+                    >
+                      {detectedDriveId ? (
+                        <>
+                          <CheckCircle2 className="h-4 w-4 shrink-0" />
+                          <span>
+                            Link Google Drive valid (ID terdeteksi) — siap ditampilkan dalam mode baca tanpa tombol unduh.
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <AlertCircle className="h-4 w-4 shrink-0" />
+                          <span>
+                            Format link Google Drive belum dikenali. Gunakan tautan file PDF langsung dari Google Drive.
+                          </span>
+                        </>
+                      )}
+                    </p>
+                  )}
+
+                  <div className="rounded-xl border border-sky-200 bg-white p-3 text-[11px] font-semibold leading-relaxed text-slate-600">
+                    <strong className="text-[#0c4a6e]">
+                      Tips Wajib di Google Drive agar tidak bisa diunduh:
+                    </strong>{" "}
+                    Atur akses file menjadi{" "}
+                    <strong>Siapa saja yang memiliki link (Pengakses lihat saja)</strong>, lalu klik ikon <strong>Gerigi (Pengaturan)</strong> di jendela Bagikan dan <strong>hilangkan centang</strong>{" "}
+                    <em>&ldquo;Pengakses lihat saja dapat melihat opsi untuk mendownload, mencetak, dan menyalin&rdquo;</em>.
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-black uppercase tracking-wider text-[#0c4a6e]">
+                    Isi {form.category} Lengkap *
+                  </label>
+                  <textarea
+                    rows={8}
+                    required
+                    value={form.contentText}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        contentText: e.target.value,
+                      }))
+                    }
+                    placeholder="Tulis isi artikel atau opini di sini. Tekan Enter untuk membuat paragraf baru..."
+                    className="w-full rounded-2xl border-2 border-sky-200 px-3.5 py-2.5 text-sm font-medium leading-relaxed text-slate-800 focus:border-[#0c4a6e] focus:outline-none"
+                  />
+                  <p className="text-[11px] font-semibold text-slate-500">
+                    Setiap baris baru (Enter) otomatis ditampilkan sebagai paragraf rapi di halaman baca website.
+                  </p>
+                </div>
+              )}
+
+              {/* Footer Modal */}
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-sky-100 pt-4">
+                <button
+                  type="button"
+                  disabled={isSaving}
+                  onClick={() => setModalOpen(false)}
+                  className="cursor-pointer rounded-full border-2 border-slate-300 bg-white px-5 py-2.5 text-xs font-black text-slate-600 hover:bg-slate-50"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSaving}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-full border-2 border-[#0c4a6e] bg-brand-mint px-6 py-2.5 text-xs font-black text-[#0c4a6e] shadow-[3px_3px_0px_#0c4a6e] disabled:opacity-60"
+                >
+                  {isSaving ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>Menyimpan...</span>
+                    </>
+                  ) : (
+                    <span>
+                      {editingIndex !== null
+                        ? "Simpan Perubahan"
+                        : "Terbitkan ke Perpustakaan"}
+                    </span>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

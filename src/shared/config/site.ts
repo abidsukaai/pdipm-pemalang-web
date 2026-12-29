@@ -39,6 +39,7 @@ export const NAV_LINKS: NavItem[] = [
   },
   { label: "Kegiatan", href: "/kegiatan" },
   { label: "Berita", href: "/berita" },
+  { label: "Perpustakaan", href: "/perpustakaan" },
   { label: "Galeri", href: "/galeri" },
   { label: "Data PC & PR", href: "/pc-pr" },
 ];

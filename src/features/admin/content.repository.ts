@@ -14,6 +14,7 @@ import {
 } from "@/features/profile/data/structure-mock";
 import { CABANG_DATA } from "@/features/branches/data/branches-mock";
 import { ORGANIZATION_PROFILE } from "@/features/profile/data/organization-mock";
+import { LIBRARY_ITEMS } from "@/features/library/data/library-mock";
 import { prisma } from "@/shared/lib/prisma";
 
 const LEGACY_STORE_PATH = path.join(process.cwd(), "data", "cms-store.json");
@@ -25,6 +26,7 @@ const SECTION_KEYS: Record<CmsSection, string> = {
   structure: "cms_structure",
   branches: "cms_branches",
   profile: "cms_profile",
+  library: "cms_library",
 };
 
 const ALL_SECTIONS: CmsSection[] = [
@@ -34,6 +36,7 @@ const ALL_SECTIONS: CmsSection[] = [
   "structure",
   "branches",
   "profile",
+  "library",
 ];
 
 function createDefaultSeed(): CmsStoreData {
@@ -50,6 +53,7 @@ function createDefaultSeed(): CmsStoreData {
     },
     branches: CABANG_DATA,
     profile: ORGANIZATION_PROFILE,
+    library: LIBRARY_ITEMS,
     updatedAt: new Date().toISOString(),
   };
 }
@@ -101,6 +105,7 @@ async function readLegacyOrDefaultSeed(): Promise<CmsStoreData> {
       ...defaults,
       ...parsed,
       profile: normalizeProfile(parsed.profile),
+      library: Array.isArray(parsed.library) ? parsed.library : LIBRARY_ITEMS,
     };
   } catch {
     return defaults;
@@ -140,12 +145,20 @@ export class ContentRepository {
     );
 
     return {
-      news: rowMap.get(SECTION_KEYS.news)?.payload as unknown as CmsStoreData["news"],
-      events: rowMap.get(SECTION_KEYS.events)?.payload as unknown as CmsStoreData["events"],
-      gallery: rowMap.get(SECTION_KEYS.gallery)?.payload as unknown as CmsStoreData["gallery"],
-      structure: rowMap.get(SECTION_KEYS.structure)?.payload as unknown as CmsStoreData["structure"],
-      branches: rowMap.get(SECTION_KEYS.branches)?.payload as unknown as CmsStoreData["branches"],
+      news: rowMap.get(SECTION_KEYS.news)
+        ?.payload as unknown as CmsStoreData["news"],
+      events: rowMap.get(SECTION_KEYS.events)
+        ?.payload as unknown as CmsStoreData["events"],
+      gallery: rowMap.get(SECTION_KEYS.gallery)
+        ?.payload as unknown as CmsStoreData["gallery"],
+      structure: rowMap.get(SECTION_KEYS.structure)
+        ?.payload as unknown as CmsStoreData["structure"],
+      branches: rowMap.get(SECTION_KEYS.branches)
+        ?.payload as unknown as CmsStoreData["branches"],
       profile: normalizeProfile(rowMap.get(SECTION_KEYS.profile)?.payload),
+      library:
+        (rowMap.get(SECTION_KEYS.library)
+          ?.payload as unknown as CmsStoreData["library"]) ?? LIBRARY_ITEMS,
       updatedAt:
         latestTimestamp > 0
           ? new Date(latestTimestamp).toISOString()

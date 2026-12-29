@@ -1,8 +1,12 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import sharp from "sharp";
-import { requireAdminApi } from "@/features/admin/require-admin";
-import { AppError, ValidationError } from "@/shared/lib/errors";
+import { requireSessionUser } from "@/features/auth/session";
+import {
+  AppError,
+  ForbiddenError,
+  ValidationError,
+} from "@/shared/lib/errors";
 import { assertSameOrigin, handleRouteError } from "@/shared/lib/api-response";
 import { logger } from "@/shared/lib/logger";
 import {
@@ -21,6 +25,7 @@ const ALLOWED_FOLDERS = new Set([
   "berita",
   "brand",
   "sk",
+  "perpustakaan",
 ]);
 
 const MIME_TO_EXT: Record<string, string> = {
@@ -45,6 +50,12 @@ const FOLDER_IMAGE_PROFILES: Record<string, ImageOptimizationProfile> = {
   pr: { maxWidth: 900, maxHeight: 1200, quality: 84, alphaQuality: 95 },
   brand: { maxWidth: 800, maxHeight: 800, quality: 90, alphaQuality: 100 },
   sk: { maxWidth: 1800, maxHeight: 2400, quality: 85, alphaQuality: 90 },
+  perpustakaan: {
+    maxWidth: 1200,
+    maxHeight: 1600,
+    quality: 84,
+    alphaQuality: 90,
+  },
 };
 
 /** Verifikasi signature byte asli file agar tidak bisa disamarkan */
@@ -111,7 +122,7 @@ export async function POST(request: Request) {
 
   try {
     assertSameOrigin(request);
-    const admin = await requireAdminApi();
+    const user = await requireSessionUser();
     const formData = await request.formData();
 
     const file = formData.get("file");
@@ -123,6 +134,15 @@ export async function POST(request: Request) {
       throw new ValidationError([
         { field: "folder", message: "Folder tujuan upload tidak diizinkan." },
       ]);
+    }
+
+    const canUpload =
+      user.role === "SUPER_ADMIN" ||
+      (user.role === "BIDANG_PIP" && rawFolder === "perpustakaan");
+    if (!canUpload) {
+      throw new ForbiddenError(
+        "Anda tidak memiliki izin untuk mengunggah file ke folder ini."
+      );
     }
 
     if (!(file instanceof File) || file.size === 0) {
@@ -165,7 +185,8 @@ export async function POST(request: Request) {
       throw new ValidationError([
         {
           field: "file",
-          message: "Isi file tidak sesuai dengan format gambar/PDF yang dipilih.",
+          message:
+            "Isi file tidak sesuai dengan format gambar/PDF yang dipilih.",
         },
       ]);
     }
@@ -210,7 +231,7 @@ export async function POST(request: Request) {
 
     logger.info("File berhasil diunggah ke Supabase Storage", {
       requestId,
-      userId: admin.id,
+      userId: user.id,
       bucket: SUPABASE_MEDIA_BUCKET,
       storagePath,
       originalType: file.type,

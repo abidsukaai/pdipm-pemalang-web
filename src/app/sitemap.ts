@@ -1,6 +1,10 @@
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
-import { getPublicEvents, getPublicNews } from "@/features/admin/cms-public";
+import {
+  getPublicEvents,
+  getPublicLibrary,
+  getPublicNews,
+} from "@/features/admin/cms-public";
 
 function getSiteUrl(): string {
   const raw =
@@ -18,6 +22,7 @@ const PUBLIC_ROUTES: Array<{
   { path: "/profil/struktur", changeFrequency: "monthly", priority: 0.8 },
   { path: "/kegiatan", changeFrequency: "weekly", priority: 0.9 },
   { path: "/berita", changeFrequency: "daily", priority: 0.9 },
+  { path: "/perpustakaan", changeFrequency: "weekly", priority: 0.9 },
   { path: "/galeri", changeFrequency: "weekly", priority: 0.8 },
   { path: "/pc-pr", changeFrequency: "monthly", priority: 0.8 },
 ];
@@ -36,9 +41,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   try {
-    const [articles, events] = await Promise.all([
+    const [articles, events, libraryItems] = await Promise.all([
       getPublicNews(),
       getPublicEvents(),
+      getPublicLibrary(),
     ]);
 
     const newsEntries: MetadataRoute.Sitemap = articles
@@ -59,7 +65,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: 0.75,
       }));
 
-    return [...staticEntries, ...newsEntries, ...eventEntries];
+    const libraryEntries: MetadataRoute.Sitemap = libraryItems
+      .filter((item) => item.slug?.trim())
+      .map((item) => ({
+        url: `${siteUrl}/perpustakaan/${encodeURIComponent(item.slug.trim())}`,
+        lastModified: now,
+        changeFrequency: "weekly",
+        priority: 0.8,
+      }));
+
+    return [
+      ...staticEntries,
+      ...newsEntries,
+      ...eventEntries,
+      ...libraryEntries,
+    ];
   } catch {
     return staticEntries;
   }
