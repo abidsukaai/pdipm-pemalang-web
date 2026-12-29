@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
+  ArrowUp,
   BookMarked,
   BookOpen,
   Calendar,
@@ -105,10 +106,32 @@ export function LibraryPageView({
     initialCategory ?? "ALL"
   );
   const [searchQuery, setSearchQuery] = useState("");
+  const categoriesSectionRef = useRef<HTMLElement>(null);
+  const resultsSectionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     setActiveCategory(initialCategory ?? "ALL");
   }, [initialCategory]);
+
+  const scrollToElement = (el: HTMLElement | null) => {
+    if (!el) return;
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+      block: "start",
+    });
+  };
+
+  const handleSelectCategory = (nextCategory: CategoryFilter) => {
+    setActiveCategory(nextCategory);
+    window.requestAnimationFrame(() => {
+      window.setTimeout(() => {
+        scrollToElement(resultsSectionRef.current);
+      }, 40);
+    });
+  };
 
   const countsByCategory = useMemo(() => {
     const map: Record<LibraryCategory, number> = {
@@ -225,8 +248,11 @@ export function LibraryPageView({
       </section>
 
       {/* 2. DASHBOARD 7 KATEGORI PERPUSTAKAAN & PENCARIAN */}
-      <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
-        {/* 7 Kartu Kategori */}
+      <section
+        ref={categoriesSectionRef}
+        className="mx-auto max-w-7xl scroll-mt-24 px-4 pt-8 sm:scroll-mt-28 sm:px-6 lg:px-8"
+      >
+        {/* 7 Kartu Kategori + Kartu Semua Koleksi */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {LIBRARY_CATEGORIES.map((cat) => {
             const style = getCategoryStyle(cat.label);
@@ -238,12 +264,9 @@ export function LibraryPageView({
               <button
                 key={cat.slug}
                 type="button"
-                onClick={() =>
-                  setActiveCategory((prev) =>
-                    prev === cat.label ? "ALL" : cat.label
-                  )
-                }
-                className={`group flex cursor-pointer flex-col justify-between rounded-3xl border-[3px] p-4 text-left transition-all sm:p-5 ${
+                aria-pressed={active}
+                onClick={() => handleSelectCategory(cat.label)}
+                className={`group flex cursor-pointer flex-col justify-between rounded-3xl border-[3px] p-4 text-left transition-all active:scale-[0.98] sm:p-5 ${
                   active
                     ? "border-[#0c4a6e] bg-[#0c4a6e] text-white shadow-[5px_5px_0px_#4ade80] -translate-y-0.5"
                     : "border-[#0c4a6e] bg-white text-[#0c4a6e] shadow-[5px_5px_0px_#0c4a6e] hover:-translate-y-0.5 hover:bg-brand-ice/60"
@@ -287,8 +310,9 @@ export function LibraryPageView({
           {/* Kartu ke-8: Semua Koleksi (membuat grid 4x2 simetris di Desktop) */}
           <button
             type="button"
-            onClick={() => setActiveCategory("ALL")}
-            className={`group flex cursor-pointer flex-col justify-between rounded-3xl border-[3px] p-4 text-left transition-all sm:p-5 ${
+            aria-pressed={activeCategory === "ALL"}
+            onClick={() => handleSelectCategory("ALL")}
+            className={`group flex cursor-pointer flex-col justify-between rounded-3xl border-[3px] p-4 text-left transition-all active:scale-[0.98] sm:p-5 ${
               activeCategory === "ALL"
                 ? "border-[#0c4a6e] bg-[#0c4a6e] text-white shadow-[5px_5px_0px_#4ade80] -translate-y-0.5"
                 : "border-[#0c4a6e] bg-brand-ice/70 text-[#0c4a6e] shadow-[5px_5px_0px_#0c4a6e] hover:-translate-y-0.5 hover:bg-brand-ice"
@@ -364,8 +388,38 @@ export function LibraryPageView({
         </div>
       </section>
 
-      {/* 3. GRID KOLEKSI */}
-      <section className="mx-auto max-w-7xl px-4 pt-9 sm:px-6 lg:px-8">
+      {/* 3. GRID KOLEKSI (TARGET AUTO-SCROLL SAAT KATEGORI DIKLIK) */}
+      <section
+        ref={resultsSectionRef}
+        id="koleksi-perpustakaan"
+        className="mx-auto max-w-7xl scroll-mt-24 px-4 pt-9 sm:scroll-mt-28 sm:px-6 lg:px-8"
+      >
+        {/* Header Penanda Kategori Aktif */}
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b-2 border-sky-100 pb-4">
+          <div>
+            <p className="text-[11px] font-black uppercase tracking-wider text-brand-blue">
+              Menampilkan Kategori
+            </p>
+            <h2 className="mt-0.5 text-xl font-black text-[#0c4a6e] sm:text-2xl">
+              {activeCategory === "ALL"
+                ? "Semua Koleksi Perpustakaan"
+                : `Koleksi ${activeCategory}`}{" "}
+              <span className="text-base font-extrabold text-brand-blue">
+                ({filteredItems.length})
+              </span>
+            </h2>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => scrollToElement(categoriesSectionRef.current)}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border-2 border-[#0c4a6e] bg-white px-3.5 py-1.5 text-xs font-black text-[#0c4a6e] shadow-[2px_2px_0px_#0c4a6e] transition-transform hover:-translate-y-0.5 hover:bg-brand-ice"
+          >
+            <ArrowUp className="h-3.5 w-3.5" />
+            <span>Ganti Kategori</span>
+          </button>
+        </div>
+
         {filteredItems.length === 0 ? (
           <div className="mx-auto max-w-xl rounded-3xl border-[3px] border-[#0c4a6e] bg-white p-8 text-center shadow-[6px_6px_0px_#0c4a6e]">
             <Library className="mx-auto h-10 w-10 text-brand-blue" />
@@ -384,7 +438,7 @@ export function LibraryPageView({
                 type="button"
                 onClick={() => {
                   setSearchQuery("");
-                  setActiveCategory("ALL");
+                  handleSelectCategory("ALL");
                 }}
                 className="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-full border-2 border-[#0c4a6e] bg-brand-mint px-5 py-2.5 text-xs font-black text-[#0c4a6e] shadow-[3px_3px_0px_#0c4a6e]"
               >
@@ -393,7 +447,10 @@ export function LibraryPageView({
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div
+            key={activeCategory}
+            className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3"
+          >
             {filteredItems.map((item, idx) => {
               const style = getCategoryStyle(item.category);
               const Icon = style.Icon;
@@ -402,10 +459,9 @@ export function LibraryPageView({
               return (
                 <motion.article
                   key={item.id}
-                  initial={{ opacity: 0, y: 18 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.1 }}
-                  transition={{ duration: 0.35, delay: (idx % 3) * 0.05 }}
+                  initial={{ opacity: 0.01, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.28, delay: Math.min(idx, 5) * 0.04 }}
                   className="group flex flex-col overflow-hidden rounded-[28px] border-[3px] border-[#0c4a6e] bg-white shadow-[6px_6px_0px_#0c4a6e] transition-transform hover:-translate-y-1"
                 >
                   {/* Sampul */}
