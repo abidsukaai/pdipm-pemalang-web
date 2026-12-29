@@ -7,7 +7,16 @@ import { LibraryPageView } from "@/features/library/components/LibraryPageView";
 export const metadata: Metadata = {
   title: "Perpustakaan Digital",
   description:
-    "Koleksi E-book, Karya Ilmiah, Artikel, dan Opini pelajar PD IPM Kabupaten Pemalang Periode 2026–2028.",
+    "Koleksi E-book, Karya Ilmiah, Novel, Cerpen, Puisi, Artikel, dan Opini pelajar PD IPM Kabupaten Pemalang Periode 2026–2028.",
+  alternates: {
+    canonical: "/perpustakaan",
+  },
+  openGraph: {
+    url: "/perpustakaan",
+    title: "Perpustakaan Digital | PD IPM Pemalang",
+    description:
+      "Koleksi E-book, Karya Ilmiah, Novel, Cerpen, Puisi, Artikel, dan Opini pelajar PD IPM Kabupaten Pemalang.",
+  },
 };
 
 interface PerpustakaanPageProps {

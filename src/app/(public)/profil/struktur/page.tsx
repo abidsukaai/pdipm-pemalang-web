@@ -7,6 +7,15 @@ export const metadata: Metadata = {
   title: "Struktur Pimpinan Daerah",
   description:
     "Susunan Pimpinan Harian dan 8 Bidang PD IPM Kabupaten Pemalang Periode 2026–2028.",
+  alternates: {
+    canonical: "/profil/struktur",
+  },
+  openGraph: {
+    url: "/profil/struktur",
+    title: "Struktur Pimpinan Daerah | PD IPM Pemalang",
+    description:
+      "Susunan Pimpinan Harian dan 8 Bidang PD IPM Kabupaten Pemalang Periode 2026–2028.",
+  },
 };
 
 async function LiveStructureContent() {

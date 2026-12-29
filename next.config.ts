@@ -2,19 +2,37 @@ import type { NextConfig } from "next";
 
 const isProd = process.env.NODE_ENV === "production";
 
-const siteOrigin = (
-  process.env.NEXT_PUBLIC_APP_URL?.trim() || "https://ipmpemalang.vercel.app"
-).replace(/\/+$/, "");
+function getOrigin(rawUrl: string | undefined, fallback: string): string {
+  const candidate = rawUrl?.trim() || fallback;
+  try {
+    return new URL(candidate).origin;
+  } catch {
+    return fallback;
+  }
+}
+
+const siteOrigin = getOrigin(
+  process.env.NEXT_PUBLIC_APP_URL,
+  "https://ipmpemalang.web.id"
+);
+
+const supabaseOrigin = getOrigin(
+  process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL,
+  "https://ovbnlqnghzyzbsgaojlv.supabase.co"
+);
+
+const supabaseHostname = new URL(supabaseOrigin).hostname;
 
 const cspDirectives = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://*.supabase.co",
+  `img-src 'self' data: blob: ${supabaseOrigin}`,
   "font-src 'self' data:",
-  "connect-src 'self' https://*.supabase.co",
-  "frame-src 'self' blob: https://*.supabase.co",
-  "object-src 'self' blob: https://*.supabase.co",
+  `connect-src 'self' ${supabaseOrigin}`,
+  `frame-src 'self' blob: ${supabaseOrigin} https://drive.google.com https://docs.google.com`,
+  "worker-src 'self' blob:",
+  "object-src 'none'",
   "frame-ancestors 'self'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -30,6 +48,14 @@ const securityHeaders = [
     key: "Permissions-Policy",
     value: "camera=(), microphone=(), geolocation=()",
   },
+  ...(isProd
+    ? [
+        {
+          key: "Strict-Transport-Security",
+          value: "max-age=63072000; includeSubDomains",
+        },
+      ]
+    : []),
   { key: "Content-Security-Policy", value: cspDirectives },
 ];
 
@@ -51,7 +77,7 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "**.supabase.co",
+        hostname: supabaseHostname,
       },
     ],
   },

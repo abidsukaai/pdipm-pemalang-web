@@ -1,19 +1,24 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { ChangeEvent, FormEvent, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
+  BookMarked,
   BookOpen,
   CheckCircle2,
   ExternalLink,
+  Feather,
   FileText,
+  FileUp,
   GraduationCap,
   Library,
+  Link2,
   Loader2,
   Lock,
   Pencil,
   PenLine,
   Plus,
+  ScrollText,
   Search,
   Trash2,
   X,
@@ -21,10 +26,13 @@ import {
 import { AdminImageUploadField } from "@/features/admin/components/AdminImageUploadField";
 import {
   extractGoogleDriveFileId,
-  isDrivePdfCategory,
+  isDefaultPdfCategory,
+  isValidSupabasePdfUrl,
   LIBRARY_CATEGORIES,
   LibraryCategory,
+  LibraryContentMode,
   LibraryItem,
+  resolveLibraryContentMode,
 } from "@/features/library/data/library-mock";
 
 interface LibraryManagerProps {
@@ -33,11 +41,15 @@ interface LibraryManagerProps {
   onItemsChange?: (next: LibraryItem[]) => void;
 }
 
+type PdfSourceTab = "supabase" | "drive";
+
 interface LibraryFormState {
   id?: string;
   slug?: string;
   title: string;
   category: LibraryCategory;
+  contentMode: LibraryContentMode;
+  pdfSourceTab: PdfSourceTab;
   author: string;
   publishedAt: string;
   year: string;
@@ -45,10 +57,13 @@ interface LibraryFormState {
   pagesLabel: string;
   summary: string;
   coverUrl: string;
+  pdfUrl: string;
   driveUrl: string;
   contentText: string;
   featured: boolean;
 }
+
+const MAX_PDF_SIZE_BYTES = 25 * 1024 * 1024; // 25 MB
 
 function getTodayLabel(): string {
   return new Intl.DateTimeFormat("id-ID", {
@@ -58,10 +73,17 @@ function getTodayLabel(): string {
   }).format(new Date());
 }
 
-function createEmptyForm(defaultCategory: LibraryCategory = "E-book"): LibraryFormState {
+function createEmptyForm(
+  defaultCategory: LibraryCategory = "E-book"
+): LibraryFormState {
+  const defaultMode: LibraryContentMode = isDefaultPdfCategory(defaultCategory)
+    ? "pdf"
+    : "text";
   return {
     title: "",
     category: defaultCategory,
+    contentMode: defaultMode,
+    pdfSourceTab: "supabase",
     author: "Bidang PIP PD IPM Pemalang",
     publishedAt: getTodayLabel(),
     year: String(new Date().getFullYear()),
@@ -69,6 +91,7 @@ function createEmptyForm(defaultCategory: LibraryCategory = "E-book"): LibraryFo
     pagesLabel: "",
     summary: "",
     coverUrl: "",
+    pdfUrl: "",
     driveUrl: "",
     contentText: "",
     featured: false,
@@ -76,11 +99,17 @@ function createEmptyForm(defaultCategory: LibraryCategory = "E-book"): LibraryFo
 }
 
 function itemToForm(item: LibraryItem): LibraryFormState {
+  const mode = resolveLibraryContentMode(item);
+  const pdfSourceTab: PdfSourceTab =
+    item.pdfUrl?.trim() || !item.driveUrl?.trim() ? "supabase" : "drive";
+
   return {
     id: item.id,
     slug: item.slug,
     title: item.title,
     category: item.category,
+    contentMode: mode,
+    pdfSourceTab,
     author: item.author,
     publishedAt: item.publishedAt,
     year: item.year ?? "",
@@ -88,6 +117,7 @@ function itemToForm(item: LibraryItem): LibraryFormState {
     pagesLabel: item.pagesLabel ?? "",
     summary: item.summary,
     coverUrl: item.coverUrl ?? "",
+    pdfUrl: item.pdfUrl ?? "",
     driveUrl: item.driveUrl ?? "",
     contentText: (item.content ?? []).join("\n\n"),
     featured: Boolean(item.featured),
@@ -100,11 +130,59 @@ function CategoryBadgeIcon({ category }: { category: LibraryCategory }) {
       return <BookOpen className="h-3 w-3" />;
     case "Karya Ilmiah":
       return <GraduationCap className="h-3 w-3" />;
+    case "Novel":
+      return <BookMarked className="h-3 w-3" />;
+    case "Cerpen":
+      return <Feather className="h-3 w-3" />;
+    case "Puisi":
+      return <ScrollText className="h-3 w-3" />;
     case "Artikel":
       return <FileText className="h-3 w-3" />;
     case "Opini":
       return <PenLine className="h-3 w-3" />;
   }
+}
+
+function uploadFileWithProgress(
+  signedUrl: string,
+  file: File,
+  onProgress: (percent: number) => void
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", signedUrl, true);
+    xhr.setRequestHeader("Content-Type", "application/pdf");
+    xhr.setRequestHeader("x-upsert", "false");
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0) {
+        onProgress(Math.round((event.loaded / event.total) * 100));
+      }
+    };
+
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        onProgress(100);
+        resolve();
+      } else {
+        reject(
+          new Error(
+            `Upload ke Supabase gagal (HTTP ${xhr.status}). Coba ulangi atau gunakan Link Google Drive.`
+          )
+        );
+      }
+    };
+
+    xhr.onerror = () => {
+      reject(
+        new Error(
+          "Koneksi terputus saat mengunggah file PDF. Periksa jaringan internet Anda."
+        )
+      );
+    };
+
+    xhr.send(file);
+  });
 }
 
 export function LibraryManager({
@@ -121,16 +199,24 @@ export function LibraryManager({
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [form, setForm] = useState<LibraryFormState>(() => createEmptyForm());
   const [isSaving, setIsSaving] = useState(false);
+  const [isUploadingPdf, setIsUploadingPdf] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
     text: string;
   } | null>(null);
 
+  const pdfInputRef = useRef<HTMLInputElement>(null);
+
   const countsByCategory = useMemo(() => {
     const map: Record<LibraryCategory, number> = {
       "E-book": 0,
       "Karya Ilmiah": 0,
+      Novel: 0,
+      Cerpen: 0,
+      Puisi: 0,
       Artikel: 0,
       Opini: 0,
     };
@@ -212,6 +298,8 @@ export function LibraryManager({
       filterCategory === "ALL" ? "E-book" : filterCategory;
     setEditingIndex(null);
     setForm(createEmptyForm(defaultCat));
+    setUploadedFileName(null);
+    setUploadProgress(0);
     setFormError(null);
     setModalOpen(true);
   };
@@ -221,23 +309,133 @@ export function LibraryManager({
     if (!target) return;
     setEditingIndex(originalIndex);
     setForm(itemToForm(target));
+    setUploadedFileName(null);
+    setUploadProgress(0);
     setFormError(null);
     setModalOpen(true);
+  };
+
+  const handleCategoryChange = (nextCategory: LibraryCategory) => {
+    setForm((prev) => {
+      const nextDefaultMode: LibraryContentMode = isDefaultPdfCategory(
+        nextCategory
+      )
+        ? "pdf"
+        : "text";
+      const hasExistingPdf = Boolean(prev.pdfUrl.trim() || prev.driveUrl.trim());
+      const hasExistingText = Boolean(prev.contentText.trim());
+
+      // Otomatis pindah mode hanya jika user belum mengisi konten di mode saat ini
+      const nextMode =
+        !hasExistingPdf && !hasExistingText ? nextDefaultMode : prev.contentMode;
+
+      return {
+        ...prev,
+        category: nextCategory,
+        contentMode: nextMode,
+      };
+    });
+  };
+
+  const handlePdfUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setFormError(null);
+
+    if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") {
+      setFormError("Hanya file berformat PDF (.pdf) yang diperbolehkan.");
+      if (pdfInputRef.current) pdfInputRef.current.value = "";
+      return;
+    }
+
+    if (file.size > MAX_PDF_SIZE_BYTES) {
+      setFormError(
+        "Ukuran file PDF maksimal 25 MB. Untuk file lebih besar, pilih tab Link Google Drive."
+      );
+      if (pdfInputRef.current) pdfInputRef.current.value = "";
+      return;
+    }
+
+    setIsUploadingPdf(true);
+    setUploadProgress(5);
+
+    try {
+      const signRes = await fetch("/api/library/upload-pdf", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          filename: file.name,
+          size: file.size,
+          contentType: file.type || "application/pdf",
+        }),
+      });
+
+      const signBody = (await signRes.json().catch(() => null)) as {
+        signedUrl?: string;
+        publicUrl?: string;
+        detail?: string;
+        errors?: { message: string }[];
+      } | null;
+
+      if (!signRes.ok || !signBody?.signedUrl || !signBody?.publicUrl) {
+        throw new Error(
+          signBody?.errors?.[0]?.message ||
+            signBody?.detail ||
+            "Gagal menyiapkan unggahan PDF."
+        );
+      }
+
+      await uploadFileWithProgress(signBody.signedUrl, file, (pct) => {
+        setUploadProgress(Math.max(10, pct));
+      });
+
+      setUploadedFileName(file.name);
+      setForm((prev) => ({
+        ...prev,
+        pdfUrl: signBody.publicUrl || "",
+        pdfSourceTab: "supabase",
+      }));
+    } catch (err) {
+      setFormError(
+        err instanceof Error ? err.message : "Gagal mengunggah file PDF."
+      );
+    } finally {
+      setIsUploadingPdf(false);
+      if (pdfInputRef.current) pdfInputRef.current.value = "";
+    }
   };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setFormError(null);
 
-    const isPdf = isDrivePdfCategory(form.category);
+    const isPdf = form.contentMode === "pdf";
     const trimmedTitle = form.title.trim();
     const trimmedAuthor = form.author.trim();
     const trimmedSummary = form.summary.trim();
-    const trimmedDriveUrl = form.driveUrl.trim();
-    const paragraphs = form.contentText
-      .split(/\r?\n+/)
-      .map((line) => line.trim())
-      .filter(Boolean);
+    const trimmedPdfUrl =
+      form.pdfSourceTab === "supabase" ? form.pdfUrl.trim() : "";
+    const trimmedDriveUrl =
+      form.pdfSourceTab === "drive" ? form.driveUrl.trim() : "";
+
+    const blocks =
+      form.category === "Puisi"
+        ? form.contentText
+            .split(/\r?\n\s*\r?\n+/)
+            .map((stanza) =>
+              stanza
+                .split(/\r?\n/)
+                .map((line) => line.trimEnd())
+                .join("\n")
+                .trim()
+            )
+            .filter(Boolean)
+        : form.contentText
+            .split(/\r?\n+/)
+            .map((line) => line.trim())
+            .filter(Boolean);
 
     if (!trimmedTitle || !trimmedAuthor || !trimmedSummary) {
       setFormError("Judul, penulis, dan ringkasan wajib diisi.");
@@ -245,15 +443,27 @@ export function LibraryManager({
     }
 
     if (isPdf) {
-      if (!trimmedDriveUrl || !extractGoogleDriveFileId(trimmedDriveUrl)) {
+      if (form.pdfSourceTab === "supabase") {
+        if (!trimmedPdfUrl || !isValidSupabasePdfUrl(trimmedPdfUrl)) {
+          setFormError(
+            "Silakan unggah file PDF terlebih dahulu sebelum menerbitkan koleksi."
+          );
+          return;
+        }
+      } else if (
+        !trimmedDriveUrl ||
+        !extractGoogleDriveFileId(trimmedDriveUrl)
+      ) {
         setFormError(
           "Tautan Google Drive PDF tidak valid. Salin link file dari Google Drive (contoh: https://drive.google.com/file/d/.../view)."
         );
         return;
       }
-    } else if (paragraphs.length === 0) {
+    } else if (blocks.length === 0) {
       setFormError(
-        `Isi tulisan wajib diisi minimal 1 paragraf untuk kategori ${form.category}.`
+        `Isi tulisan wajib diisi minimal 1 ${
+          form.category === "Puisi" ? "bait" : "paragraf"
+        } untuk kategori ${form.category}.`
       );
       return;
     }
@@ -263,6 +473,7 @@ export function LibraryManager({
       slug: editingIndex !== null ? form.slug || "" : "",
       title: trimmedTitle,
       category: form.category,
+      contentMode: form.contentMode,
       author: trimmedAuthor,
       publishedAt: form.publishedAt.trim() || getTodayLabel(),
       year: form.year.trim() || undefined,
@@ -270,8 +481,9 @@ export function LibraryManager({
       pagesLabel: isPdf ? form.pagesLabel.trim() || undefined : undefined,
       summary: trimmedSummary,
       coverUrl: form.coverUrl.trim() || undefined,
-      driveUrl: isPdf ? trimmedDriveUrl : undefined,
-      content: isPdf ? [] : paragraphs,
+      pdfUrl: isPdf && trimmedPdfUrl ? trimmedPdfUrl : undefined,
+      driveUrl: isPdf && trimmedDriveUrl ? trimmedDriveUrl : undefined,
+      content: isPdf ? [] : blocks,
       featured: form.featured,
     };
 
@@ -307,8 +519,9 @@ export function LibraryManager({
     await persistLibrary(nextItems, "Koleksi berhasil dihapus.");
   };
 
-  const isFormPdf = isDrivePdfCategory(form.category);
+  const isFormPdf = form.contentMode === "pdf";
   const detectedDriveId = extractGoogleDriveFileId(form.driveUrl);
+  const hasValidSupabasePdf = isValidSupabasePdfUrl(form.pdfUrl);
 
   return (
     <div className="space-y-5">
@@ -321,14 +534,14 @@ export function LibraryManager({
               <span>Akses: {roleLabel}</span>
             </span>
             <span className="rounded-full bg-sky-100 px-3 py-0.5 text-[11px] font-black text-[#0c4a6e]">
-              Total {items.length} Koleksi
+              Total {items.length} Koleksi • 7 Kategori
             </span>
           </div>
           <h2 className="mt-2 text-lg font-black text-[#0c4a6e] sm:text-xl">
             Kelola Perpustakaan Digital PD IPM Pemalang
           </h2>
           <p className="mt-0.5 text-xs font-semibold text-slate-600">
-            E-book &amp; Karya Ilmiah memakai tautan PDF Google Drive (mode baca saja), sedangkan Artikel &amp; Opini ditulis langsung di website.
+            Unggah PDF langsung ke Supabase (maks. 25 MB), tempel Link Google Drive, atau tulis langsung di website untuk 7 kategori literasi.
           </p>
         </div>
 
@@ -371,7 +584,7 @@ export function LibraryManager({
         </div>
       )}
 
-      {/* Filter & Pencarian */}
+      {/* Filter 7 Kategori & Pencarian */}
       <div className="space-y-3 rounded-3xl border-2 border-[#0c4a6e] bg-white p-4">
         <div className="flex flex-wrap gap-2">
           <button
@@ -434,20 +647,25 @@ export function LibraryManager({
             Belum ada koleksi pada filter ini
           </p>
           <p className="mt-1 text-xs font-semibold text-slate-500">
-            Klik tombol &ldquo;Tambah Koleksi&rdquo; di kanan atas untuk mengunggah E-book, Karya Ilmiah, Artikel, atau Opini.
+            Klik tombol &ldquo;Tambah Koleksi&rdquo; di kanan atas untuk menambahkan E-book, Karya Ilmiah, Novel, Cerpen, Puisi, Artikel, atau Opini.
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {filteredItems.map(({ item, originalIndex }) => {
-            const isPdf = isDrivePdfCategory(item.category);
+            const isPdf = resolveLibraryContentMode(item) === "pdf";
+            const pdfSourceLabel = item.pdfUrl
+              ? "Supabase PDF"
+              : item.driveUrl
+              ? "Drive PDF"
+              : "PDF";
+
             return (
               <div
                 key={item.id}
                 className="flex flex-col justify-between gap-4 rounded-3xl border-2 border-[#0c4a6e] bg-white p-4 shadow-[4px_4px_0px_#0c4a6e]"
               >
                 <div className="flex gap-3.5">
-                  {/* Thumbnail Sampul */}
                   <div className="flex h-24 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-[#0c4a6e] bg-brand-ice">
                     {item.coverUrl ? (
                       <img
@@ -460,7 +678,6 @@ export function LibraryManager({
                     )}
                   </div>
 
-                  {/* Info */}
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="inline-flex items-center gap-1 rounded-full border border-[#0c4a6e] bg-brand-mint px-2.5 py-0.5 text-[10px] font-black text-[#0c4a6e]">
@@ -470,7 +687,7 @@ export function LibraryManager({
                       {isPdf && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-[#0c4a6e] px-2 py-0.5 text-[10px] font-black text-sky-100">
                           <Lock className="h-2.5 w-2.5 text-brand-mint" />
-                          <span>Drive PDF</span>
+                          <span>{pdfSourceLabel}</span>
                         </span>
                       )}
                     </div>
@@ -487,7 +704,6 @@ export function LibraryManager({
                   </div>
                 </div>
 
-                {/* Tombol Aksi */}
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-sky-100 pt-3">
                   <a
                     href={`/perpustakaan/${encodeURIComponent(item.slug)}`}
@@ -529,7 +745,7 @@ export function LibraryManager({
       {/* Modal Tambah / Edit Koleksi */}
       {modalOpen && (
         <div
-          onClick={() => !isSaving && setModalOpen(false)}
+          onClick={() => !isSaving && !isUploadingPdf && setModalOpen(false)}
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-3 backdrop-blur-xs sm:p-5"
         >
           <div
@@ -545,12 +761,12 @@ export function LibraryManager({
                     : "Tambah Koleksi Perpustakaan"}
                 </h3>
                 <p className="text-[11px] font-bold text-sky-200">
-                  Pilih kategori terlebih dahulu — kolom input otomatis menyesuaikan.
+                  Pilih kategori dan format konten (File PDF atau Tulis Langsung).
                 </p>
               </div>
               <button
                 type="button"
-                disabled={isSaving}
+                disabled={isSaving || isUploadingPdf}
                 onClick={() => setModalOpen(false)}
                 aria-label="Tutup modal"
                 className="cursor-pointer rounded-full bg-white/15 p-1.5 text-white hover:bg-white/25"
@@ -571,7 +787,7 @@ export function LibraryManager({
                 </div>
               )}
 
-              {/* Pilih 4 Kategori */}
+              {/* Pilih 7 Kategori */}
               <div className="space-y-1.5">
                 <label className="block text-xs font-black uppercase tracking-wider text-[#0c4a6e]">
                   Kategori Koleksi
@@ -583,10 +799,8 @@ export function LibraryManager({
                       <button
                         key={cat.slug}
                         type="button"
-                        onClick={() =>
-                          setForm((prev) => ({ ...prev, category: cat.label }))
-                        }
-                        className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl border-2 px-3 py-2.5 text-xs font-black transition-all ${
+                        onClick={() => handleCategoryChange(cat.label)}
+                        className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl border-2 px-2.5 py-2 text-xs font-black transition-all ${
                           active
                             ? "border-[#0c4a6e] bg-[#0c4a6e] text-brand-mint shadow-[2px_2px_0px_#4ade80]"
                             : "border-sky-200 bg-brand-ice/60 text-[#0c4a6e] hover:border-[#0c4a6e]"
@@ -600,12 +814,49 @@ export function LibraryManager({
                 </div>
               </div>
 
+              {/* Pilih Format Konten: PDF vs Tulis Langsung */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-black uppercase tracking-wider text-[#0c4a6e]">
+                  Format Penyajian
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setForm((prev) => ({ ...prev, contentMode: "pdf" }))
+                    }
+                    className={`flex cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 px-3 py-2.5 text-xs font-black transition-all ${
+                      isFormPdf
+                        ? "border-[#0c4a6e] bg-brand-mint text-[#0c4a6e] shadow-[2px_2px_0px_#0c4a6e]"
+                        : "border-sky-200 bg-white text-slate-600 hover:border-[#0c4a6e]"
+                    }`}
+                  >
+                    <FileUp className="h-4 w-4" />
+                    <span>Dokumen PDF (Baca Online)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setForm((prev) => ({ ...prev, contentMode: "text" }))
+                    }
+                    className={`flex cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 px-3 py-2.5 text-xs font-black transition-all ${
+                      !isFormPdf
+                        ? "border-[#0c4a6e] bg-brand-mint text-[#0c4a6e] shadow-[2px_2px_0px_#0c4a6e]"
+                        : "border-sky-200 bg-white text-slate-600 hover:border-[#0c4a6e]"
+                    }`}
+                  >
+                    <PenLine className="h-4 w-4" />
+                    <span>Tulis Langsung di Web</span>
+                  </button>
+                </div>
+              </div>
+
               {/* Sampul Cover (Opsional) */}
               <AdminImageUploadField
                 label="Sampul / Cover (Opsional)"
                 folder="perpustakaan"
                 value={form.coverUrl}
-                helperText="Bisa unggah gambar sampul JPG/PNG/WebP (maks. 5 MB). Kosongkan jika ingin memakai desain sampul bawaan."
+                helperText="Unggah sampul JPG/PNG/WebP (maks. 5 MB). Kosongkan jika ingin memakai desain sampul bawaan."
                 onChange={(url) =>
                   setForm((prev) => ({ ...prev, coverUrl: url }))
                 }
@@ -624,8 +875,10 @@ export function LibraryManager({
                     setForm((prev) => ({ ...prev, title: e.target.value }))
                   }
                   placeholder={
-                    isFormPdf
-                      ? "Contoh: Modul Pelatihan Kader Taruna Melati 1 PD IPM Pemalang"
+                    form.category === "Puisi"
+                      ? "Contoh: Senja di Pesisir Pemalang"
+                      : isFormPdf
+                      ? "Contoh: Modul Perkaderan Taruna Melati 1 PD IPM Pemalang"
                       : "Contoh: Menumbuhkan Budaya Literasi Pelajar di Era Digital"
                   }
                   className="w-full rounded-2xl border-2 border-sky-200 px-3.5 py-2.5 text-sm font-bold text-[#0c4a6e] focus:border-[#0c4a6e] focus:outline-none"
@@ -681,7 +934,7 @@ export function LibraryManager({
                 </div>
               </div>
 
-              {/* Meta Tambahan: Jumlah Halaman (PDF) atau Waktu Baca (Artikel/Opini) */}
+              {/* Meta Tambahan */}
               <div className="space-y-1.5">
                 <label className="block text-xs font-black uppercase tracking-wider text-[#0c4a6e]">
                   {isFormPdf
@@ -717,10 +970,12 @@ export function LibraryManager({
                 )}
               </div>
 
-              {/* Ringkasan / Abstrak */}
+              {/* Ringkasan / Sinopsis */}
               <div className="space-y-1.5">
                 <label className="block text-xs font-black uppercase tracking-wider text-[#0c4a6e]">
-                  {isFormPdf ? "Sinopsis / Abstrak Singkat *" : "Ringkasan Tulisan *"}
+                  {isFormPdf
+                    ? "Sinopsis / Abstrak Singkat *"
+                    : "Ringkasan Singkat *"}
                 </label>
                 <textarea
                   rows={2}
@@ -734,55 +989,178 @@ export function LibraryManager({
                 />
               </div>
 
-              {/* KONDISIONAL: LINK GOOGLE DRIVE PDF vs EDITOR TEKS ARTIKEL/OPINI */}
+              {/* KONDISIONAL: DOKUMEN PDF (SUPABASE / DRIVE) vs TULIS LANGSUNG */}
               {isFormPdf ? (
-                <div className="space-y-2.5 rounded-2xl border-2 border-[#0c4a6e] bg-brand-ice/70 p-4">
-                  <label className="block text-xs font-black uppercase tracking-wider text-[#0c4a6e]">
-                    Tautan PDF Google Drive * (Mode Baca Saja)
-                  </label>
-                  <input
-                    type="url"
-                    required
-                    value={form.driveUrl}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, driveUrl: e.target.value }))
-                    }
-                    placeholder="https://drive.google.com/file/d/xxxxxxxxxxxx/view?usp=sharing"
-                    className="w-full rounded-xl border-2 border-sky-200 bg-white px-3.5 py-2.5 text-xs font-bold text-[#0c4a6e] focus:border-[#0c4a6e] focus:outline-none sm:text-sm"
-                  />
-
-                  {form.driveUrl.trim() && (
-                    <p
-                      className={`flex items-center gap-1.5 text-xs font-extrabold ${
-                        detectedDriveId ? "text-emerald-700" : "text-rose-600"
-                      }`}
-                    >
-                      {detectedDriveId ? (
-                        <>
-                          <CheckCircle2 className="h-4 w-4 shrink-0" />
-                          <span>
-                            Link Google Drive valid (ID terdeteksi) — siap ditampilkan dalam mode baca tanpa tombol unduh.
-                          </span>
-                        </>
-                      ) : (
-                        <>
-                          <AlertCircle className="h-4 w-4 shrink-0" />
-                          <span>
-                            Format link Google Drive belum dikenali. Gunakan tautan file PDF langsung dari Google Drive.
-                          </span>
-                        </>
-                      )}
-                    </p>
-                  )}
-
-                  <div className="rounded-xl border border-sky-200 bg-white p-3 text-[11px] font-semibold leading-relaxed text-slate-600">
-                    <strong className="text-[#0c4a6e]">
-                      Tips Wajib di Google Drive agar tidak bisa diunduh:
-                    </strong>{" "}
-                    Atur akses file menjadi{" "}
-                    <strong>Siapa saja yang memiliki link (Pengakses lihat saja)</strong>, lalu klik ikon <strong>Gerigi (Pengaturan)</strong> di jendela Bagikan dan <strong>hilangkan centang</strong>{" "}
-                    <em>&ldquo;Pengakses lihat saja dapat melihat opsi untuk mendownload, mencetak, dan menyalin&rdquo;</em>.
+                <div className="space-y-3 rounded-2xl border-2 border-[#0c4a6e] bg-brand-ice/70 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="text-xs font-black uppercase tracking-wider text-[#0c4a6e]">
+                      Sumber Dokumen PDF *
+                    </label>
+                    <div className="inline-flex rounded-full border-2 border-[#0c4a6e] bg-white p-0.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((prev) => ({
+                            ...prev,
+                            pdfSourceTab: "supabase",
+                          }))
+                        }
+                        className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-[11px] font-black transition-colors ${
+                          form.pdfSourceTab === "supabase"
+                            ? "bg-[#0c4a6e] text-brand-mint"
+                            : "text-[#0c4a6e] hover:bg-brand-ice"
+                        }`}
+                      >
+                        <FileUp className="h-3 w-3" />
+                        <span>Unggah PDF</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((prev) => ({
+                            ...prev,
+                            pdfSourceTab: "drive",
+                          }))
+                        }
+                        className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-[11px] font-black transition-colors ${
+                          form.pdfSourceTab === "drive"
+                            ? "bg-[#0c4a6e] text-brand-mint"
+                            : "text-[#0c4a6e] hover:bg-brand-ice"
+                        }`}
+                      >
+                        <Link2 className="h-3 w-3" />
+                        <span>Link Google Drive</span>
+                      </button>
+                    </div>
                   </div>
+
+                  {form.pdfSourceTab === "supabase" ? (
+                    <div className="space-y-2.5">
+                      <input
+                        ref={pdfInputRef}
+                        type="file"
+                        accept="application/pdf,.pdf"
+                        onChange={handlePdfUpload}
+                        className="hidden"
+                      />
+
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <button
+                          type="button"
+                          disabled={isUploadingPdf || isSaving}
+                          onClick={() => pdfInputRef.current?.click()}
+                          className="inline-flex cursor-pointer items-center gap-2 rounded-full border-2 border-[#0c4a6e] bg-brand-mint px-4 py-2 text-xs font-black text-[#0c4a6e] shadow-[2px_2px_0px_#0c4a6e] disabled:opacity-60"
+                        >
+                          {isUploadingPdf ? (
+                            <>
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                              <span>Mengunggah {uploadProgress}%...</span>
+                            </>
+                          ) : (
+                            <>
+                              <FileUp className="h-4 w-4" />
+                              <span>
+                                {hasValidSupabasePdf
+                                  ? "Ganti File PDF"
+                                  : "Pilih & Unggah PDF (Maks. 25 MB)"}
+                              </span>
+                            </>
+                          )}
+                        </button>
+
+                        {hasValidSupabasePdf && !isUploadingPdf && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setUploadedFileName(null);
+                              setForm((prev) => ({ ...prev, pdfUrl: "" }));
+                            }}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-full border-2 border-rose-500 bg-rose-50 px-3 py-1.5 text-xs font-black text-rose-700 hover:bg-rose-100"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            <span>Hapus PDF</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {isUploadingPdf && (
+                        <div className="h-2.5 w-full overflow-hidden rounded-full border border-[#0c4a6e] bg-white">
+                          <div
+                            className="h-full bg-gradient-to-r from-[#0284c7] to-brand-mint transition-all duration-200"
+                            style={{ width: `${uploadProgress}%` }}
+                          />
+                        </div>
+                      )}
+
+                      {hasValidSupabasePdf && (
+                        <div className="flex items-start gap-2 rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-xs font-bold text-emerald-900">
+                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                          <div className="min-w-0">
+                            <p>
+                              File PDF siap dibaca langsung di website (tanpa tombol unduh).
+                            </p>
+                            <p className="mt-0.5 truncate text-[11px] font-semibold text-emerald-700">
+                              {uploadedFileName ||
+                                form.pdfUrl.split("/").pop()}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
+                      <p className="text-[11px] font-semibold text-slate-600">
+                        File diunggah langsung ke penyimpanan Supabase PD IPM Pemalang (aman dari batas ukuran 4,5 MB Vercel). Jika ukuran PDF di atas 25 MB, gunakan tab <strong>Link Google Drive</strong>.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      <input
+                        type="url"
+                        value={form.driveUrl}
+                        onChange={(e) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            driveUrl: e.target.value,
+                          }))
+                        }
+                        placeholder="https://drive.google.com/file/d/xxxxxxxxxxxx/view?usp=sharing"
+                        className="w-full rounded-xl border-2 border-sky-200 bg-white px-3.5 py-2.5 text-xs font-bold text-[#0c4a6e] focus:border-[#0c4a6e] focus:outline-none sm:text-sm"
+                      />
+
+                      {form.driveUrl.trim() && (
+                        <p
+                          className={`flex items-center gap-1.5 text-xs font-extrabold ${
+                            detectedDriveId
+                              ? "text-emerald-700"
+                              : "text-rose-600"
+                          }`}
+                        >
+                          {detectedDriveId ? (
+                            <>
+                              <CheckCircle2 className="h-4 w-4 shrink-0" />
+                              <span>
+                                Link Google Drive valid — siap ditampilkan dalam mode baca saja.
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              <AlertCircle className="h-4 w-4 shrink-0" />
+                              <span>
+                                Format link Google Drive belum dikenali. Gunakan tautan file PDF langsung dari Google Drive.
+                              </span>
+                            </>
+                          )}
+                        </p>
+                      )}
+
+                      <div className="rounded-xl border border-sky-200 bg-white p-3 text-[11px] font-semibold leading-relaxed text-slate-600">
+                        <strong className="text-[#0c4a6e]">
+                          Tips di Google Drive:
+                        </strong>{" "}
+                        Atur akses ke{" "}
+                        <strong>Siapa saja yang memiliki link (Pengakses lihat saja)</strong>, lalu klik ikon <strong>Gerigi</strong> dan hilangkan centang izin download/cetak/salin.
+                      </div>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="space-y-1.5">
@@ -790,7 +1168,7 @@ export function LibraryManager({
                     Isi {form.category} Lengkap *
                   </label>
                   <textarea
-                    rows={8}
+                    rows={9}
                     required
                     value={form.contentText}
                     onChange={(e) =>
@@ -799,11 +1177,17 @@ export function LibraryManager({
                         contentText: e.target.value,
                       }))
                     }
-                    placeholder="Tulis isi artikel atau opini di sini. Tekan Enter untuk membuat paragraf baru..."
+                    placeholder={
+                      form.category === "Puisi"
+                        ? "Tulis baris demi baris puisi di sini...\n\nTekan Enter 2 kali untuk berpindah ke bait berikutnya."
+                        : "Tulis isi karya di sini. Tekan Enter untuk membuat paragraf baru..."
+                    }
                     className="w-full rounded-2xl border-2 border-sky-200 px-3.5 py-2.5 text-sm font-medium leading-relaxed text-slate-800 focus:border-[#0c4a6e] focus:outline-none"
                   />
                   <p className="text-[11px] font-semibold text-slate-500">
-                    Setiap baris baru (Enter) otomatis ditampilkan sebagai paragraf rapi di halaman baca website.
+                    {form.category === "Puisi"
+                      ? "Khusus Puisi: tekan Enter 1x untuk ganti baris dalam satu bait, dan Enter 2x (baris kosong) untuk pindah ke bait baru."
+                      : "Setiap baris baru (Enter) otomatis ditampilkan sebagai paragraf rapi di halaman baca website."}
                   </p>
                 </div>
               )}
@@ -812,7 +1196,7 @@ export function LibraryManager({
               <div className="flex flex-wrap items-center justify-end gap-2 border-t border-sky-100 pt-4">
                 <button
                   type="button"
-                  disabled={isSaving}
+                  disabled={isSaving || isUploadingPdf}
                   onClick={() => setModalOpen(false)}
                   className="cursor-pointer rounded-full border-2 border-slate-300 bg-white px-5 py-2.5 text-xs font-black text-slate-600 hover:bg-slate-50"
                 >
@@ -820,7 +1204,7 @@ export function LibraryManager({
                 </button>
                 <button
                   type="submit"
-                  disabled={isSaving}
+                  disabled={isSaving || isUploadingPdf}
                   className="inline-flex cursor-pointer items-center gap-2 rounded-full border-2 border-[#0c4a6e] bg-brand-mint px-6 py-2.5 text-xs font-black text-[#0c4a6e] shadow-[3px_3px_0px_#0c4a6e] disabled:opacity-60"
                 >
                   {isSaving ? (

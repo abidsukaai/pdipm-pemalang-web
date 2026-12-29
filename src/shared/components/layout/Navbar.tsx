@@ -57,6 +57,7 @@ export function Navbar() {
     const handleClickOutside = (e: MouseEvent) => {
       if (navRef.current && !navRef.current.contains(e.target as Node)) {
         setOpenDropdown(null);
+        setMobileOpen(false);
       }
     };
     const handleEsc = (e: KeyboardEvent) => {
@@ -79,8 +80,8 @@ export function Navbar() {
       ref={navRef}
       className="sticky top-0 z-50 w-full px-3 pt-3 pb-2 sm:px-6 lg:px-8 pointer-events-none"
     >
-      {/* Wadah Navbar Floating Pill (seperti referensi) */}
-      <div className="pointer-events-auto mx-auto flex h-16 max-w-7xl items-center justify-between rounded-full border-2 border-sky-200/90 bg-white/95 px-4 shadow-[0_12px_32px_-12px_rgba(3,105,161,0.28)] backdrop-blur-md sm:h-17 sm:px-5">
+      {/* Wadah Navbar Floating Pill */}
+      <div className="pointer-events-auto mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 rounded-full border-2 border-sky-200/90 bg-white/95 px-4 shadow-[0_12px_32px_-12px_rgba(3,105,161,0.28)] backdrop-blur-md sm:h-17 sm:px-5">
         {/* Kiri: Logo & Identitas (Membesar saat diklik) */}
         <motion.div
           animate={{
@@ -89,23 +90,27 @@ export function Navbar() {
           whileHover={{ scale: logoExpanded ? 1.26 : 1.05 }}
           whileTap={{ scale: 1.2 }}
           transition={LOGO_POP_SPRING}
-          className="origin-left z-20"
+          className="origin-left shrink-0 z-20"
         >
           <Link
             href="/"
             onClick={handleLogoClick}
-            className="flex items-center gap-2.5 group"
+            className="flex items-center gap-2.5 group whitespace-nowrap"
           >
             {!logoImgError ? (
               <img
                 src="/images/brand/logo-ipm.png"
                 alt="Logo PD IPM Pemalang"
                 onError={() => setLogoImgError(true)}
-                className="h-10 w-10 object-contain drop-shadow-xs"
+                className="h-10 w-10 shrink-0 object-contain drop-shadow-xs"
               />
             ) : (
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-ice border border-sky-200">
-                <AsteriskOrnament className="h-6 w-6" variant="gradient" speed="slow" />
+                <AsteriskOrnament
+                  className="h-6 w-6"
+                  variant="gradient"
+                  speed="slow"
+                />
               </div>
             )}
 
@@ -120,9 +125,9 @@ export function Navbar() {
           </Link>
         </motion.div>
 
-        {/* Tengah: Menu Navigasi Desktop */}
+        {/* Tengah: Menu Navigasi Desktop (Aktif mulai layar lg / 1024px agar tablet 768px rapi) */}
         <nav
-          className="hidden md:flex items-center gap-1 lg:gap-1.5"
+          className="hidden lg:flex items-center gap-0.5 xl:gap-1.5 whitespace-nowrap"
           aria-label="Navigasi Utama"
         >
           {NAV_LINKS.map((item) => {
@@ -136,7 +141,7 @@ export function Navbar() {
               return (
                 <div
                   key={item.href}
-                  className="relative"
+                  className="relative shrink-0"
                   onMouseEnter={() => setOpenDropdown(item.label)}
                   onMouseLeave={() => setOpenDropdown(null)}
                 >
@@ -152,7 +157,7 @@ export function Navbar() {
                     transition={NAV_SPRING}
                     aria-expanded={isOpen}
                     aria-haspopup="menu"
-                    className={`relative inline-flex cursor-pointer items-center gap-1.5 overflow-hidden rounded-full px-4 py-2 text-sm font-extrabold transition-all ${
+                    className={`relative inline-flex cursor-pointer items-center gap-1 overflow-hidden rounded-full px-2.5 py-2 text-[13px] font-extrabold whitespace-nowrap transition-all xl:gap-1.5 xl:px-4 xl:text-sm ${
                       active || isOpen
                         ? "bg-gradient-to-b from-[#38bdf8] to-[#0284c7] text-white shadow-[0_3px_0_#0369a1,inset_0_2px_2px_rgba(255,255,255,0.45)]"
                         : "text-[#0c4a6e] hover:bg-brand-ice hover:text-brand-blue"
@@ -168,7 +173,7 @@ export function Navbar() {
                     </motion.span>
                   </motion.button>
 
-                  {/* Pop-Up Dropdown Profil (Ringkas: 2 Menu) */}
+                  {/* Pop-Up Dropdown */}
                   <AnimatePresence>
                     {isOpen && (
                       <motion.div
@@ -227,10 +232,11 @@ export function Navbar() {
                 whileHover={{ y: -1.5, scale: 1.03 }}
                 whileTap={{ scale: 0.94 }}
                 transition={NAV_SPRING}
+                className="shrink-0"
               >
                 <Link
                   href={item.href}
-                  className={`relative inline-block overflow-hidden rounded-full px-4 py-2 text-sm font-extrabold transition-all ${
+                  className={`relative inline-block overflow-hidden rounded-full px-2.5 py-2 text-[13px] font-extrabold whitespace-nowrap transition-all xl:px-4 xl:text-sm ${
                     active
                       ? "bg-gradient-to-b from-[#38bdf8] to-[#0284c7] text-white shadow-[0_3px_0_#0369a1,inset_0_2px_2px_rgba(255,255,255,0.45)]"
                       : "text-[#0c4a6e] hover:bg-brand-ice hover:text-brand-blue"
@@ -251,7 +257,7 @@ export function Navbar() {
         </nav>
 
         {/* Kanan: Tombol Pill Login Menonjol (Gaya 3D Cerah) */}
-        <div className="hidden md:flex items-center">
+        <div className="hidden lg:flex shrink-0 items-center">
           <motion.div
             whileHover={{ y: -2, scale: 1.05 }}
             whileTap={{ scale: 0.93, y: 1 }}
@@ -259,7 +265,7 @@ export function Navbar() {
           >
             <Link
               href="/login"
-              className="inline-flex items-center gap-2 rounded-full bg-brand-mint px-5 py-2.5 text-sm font-black text-[#0c4a6e] shadow-[0_3px_0_#15803d,inset_0_2px_2px_rgba(255,255,255,0.55)] transition-all hover:brightness-105"
+              className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-brand-mint px-4 py-2 text-[13px] font-black text-[#0c4a6e] shadow-[0_3px_0_#15803d,inset_0_2px_2px_rgba(255,255,255,0.55)] transition-all hover:brightness-105 xl:px-5 xl:py-2.5 xl:text-sm"
             >
               <LogIn className="h-4 w-4" />
               <span>Login</span>
@@ -267,20 +273,24 @@ export function Navbar() {
           </motion.div>
         </div>
 
-        {/* Tombol Hamburger (Mobile) */}
+        {/* Tombol Hamburger (Mobile & Tablet < 1024px) */}
         <motion.button
           type="button"
           whileTap={{ scale: 0.88 }}
           onClick={() => setMobileOpen((prev) => !prev)}
-          className="inline-flex items-center justify-center rounded-full p-2.5 text-[#0c4a6e] hover:bg-brand-ice md:hidden"
-          aria-label="Buka menu navigasi"
+          className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full p-2.5 text-[#0c4a6e] hover:bg-brand-ice lg:hidden"
+          aria-label={mobileOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
           aria-expanded={mobileOpen}
         >
-          {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          {mobileOpen ? (
+            <X className="h-6 w-6" />
+          ) : (
+            <Menu className="h-6 w-6" />
+          )}
         </motion.button>
       </div>
 
-      {/* Dropdown Menu Mobile (Floating Card) */}
+      {/* Dropdown Menu Mobile & Tablet (Melayang absolute di atas halaman, tidak mendorong hero) */}
       <AnimatePresence>
         {mobileOpen && (
           <motion.div
@@ -288,7 +298,7 @@ export function Navbar() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.96 }}
             transition={DROPDOWN_SPRING}
-            className="pointer-events-auto mx-auto mt-2.5 max-w-7xl overflow-hidden rounded-3xl border-2 border-sky-200 bg-white/95 shadow-xl backdrop-blur-xl md:hidden"
+            className="pointer-events-auto absolute inset-x-3 top-full z-40 mt-0.5 mx-auto max-h-[calc(100dvh-6rem)] max-w-7xl overflow-y-auto rounded-3xl border-2 border-sky-200 bg-white/95 shadow-2xl backdrop-blur-xl sm:inset-x-6 lg:hidden"
           >
             <nav className="flex flex-col space-y-1 px-4 py-4">
               {NAV_LINKS.map((item) => {
@@ -308,7 +318,7 @@ export function Navbar() {
                             prev === item.label ? null : item.label
                           )
                         }
-                        className={`flex w-full items-center justify-between rounded-2xl px-4 py-2.5 text-sm font-extrabold transition-colors ${
+                        className={`flex w-full cursor-pointer items-center justify-between rounded-2xl px-4 py-2.5 text-sm font-extrabold transition-colors ${
                           active || isSubOpen
                             ? "bg-brand-sky-light text-brand-blue-deep"
                             : "text-[#0c4a6e] hover:bg-slate-50"

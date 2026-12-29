@@ -7,6 +7,15 @@ export const metadata: Metadata = {
   title: "Berita & Opini",
   description:
     "Publikasi berita daerah, opini pelajar, dan rilis pers resmi PD IPM Kabupaten Pemalang.",
+  alternates: {
+    canonical: "/berita",
+  },
+  openGraph: {
+    url: "/berita",
+    title: "Berita & Opini | PD IPM Pemalang",
+    description:
+      "Publikasi berita daerah, opini pelajar, dan rilis pers resmi PD IPM Kabupaten Pemalang.",
+  },
 };
 
 async function LiveNewsContent() {

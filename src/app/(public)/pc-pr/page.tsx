@@ -7,6 +7,15 @@ export const metadata: Metadata = {
   title: "Data PC & PR",
   description:
     "Direktori Pimpinan Cabang (PC) dan Pimpinan Ranting (PR) Ikatan Pelajar Muhammadiyah se-Kabupaten Pemalang.",
+  alternates: {
+    canonical: "/pc-pr",
+  },
+  openGraph: {
+    url: "/pc-pr",
+    title: "Data PC & PR | PD IPM Pemalang",
+    description:
+      "Direktori Pimpinan Cabang (PC) dan Pimpinan Ranting (PR) Ikatan Pelajar Muhammadiyah se-Kabupaten Pemalang.",
+  },
 };
 
 async function LiveBranchesContent() {

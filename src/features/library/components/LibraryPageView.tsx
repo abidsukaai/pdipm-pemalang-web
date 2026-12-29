@@ -5,24 +5,27 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
+  BookMarked,
   BookOpen,
   Calendar,
   Clock,
+  Feather,
   FileText,
   GraduationCap,
   Library,
   Lock,
   PenLine,
+  ScrollText,
   Search,
   Sparkles,
   User,
   X,
 } from "lucide-react";
 import {
-  isDrivePdfCategory,
   LIBRARY_CATEGORIES,
   LibraryCategory,
   LibraryItem,
+  resolveLibraryContentMode,
 } from "@/features/library/data/library-mock";
 import { AsteriskOrnament } from "@/shared/components/ui/MotionOrnaments";
 
@@ -50,6 +53,30 @@ function getCategoryStyle(category: LibraryCategory) {
         gradient: "from-[#1e3a8a] via-[#0369a1] to-[#0ea5e9]",
         cta: "Baca Karya Ilmiah",
         Icon: GraduationCap,
+      };
+    case "Novel":
+      return {
+        badge: "bg-violet-700 text-white border-[#0c4a6e]",
+        iconBg: "bg-violet-700 text-white",
+        gradient: "from-[#4c1d95] via-[#0369a1] to-[#38bdf8]",
+        cta: "Baca Novel",
+        Icon: BookMarked,
+      };
+    case "Cerpen":
+      return {
+        badge: "bg-teal-400 text-[#0c4a6e] border-[#0c4a6e]",
+        iconBg: "bg-teal-400 text-[#0c4a6e]",
+        gradient: "from-[#0f766e] via-[#0284c7] to-[#38bdf8]",
+        cta: "Baca Cerpen",
+        Icon: Feather,
+      };
+    case "Puisi":
+      return {
+        badge: "bg-rose-400 text-[#0c4a6e] border-[#0c4a6e]",
+        iconBg: "bg-rose-400 text-[#0c4a6e]",
+        gradient: "from-[#9f1239] via-[#0369a1] to-[#38bdf8]",
+        cta: "Baca Puisi",
+        Icon: ScrollText,
       };
     case "Artikel":
       return {
@@ -87,6 +114,9 @@ export function LibraryPageView({
     const map: Record<LibraryCategory, number> = {
       "E-book": 0,
       "Karya Ilmiah": 0,
+      Novel: 0,
+      Cerpen: 0,
+      Puisi: 0,
       Artikel: 0,
       Opini: 0,
     };
@@ -174,7 +204,7 @@ export function LibraryPageView({
             <p className="text-sm font-semibold leading-relaxed text-sky-50 sm:text-base">
               {activeCategoryInfo
                 ? activeCategoryInfo.shortDesc
-                : "Pilih kategori bacaan di bawah untuk menjelajahi koleksi E-book, Karya Ilmiah, Artikel, dan Opini pelajar Muhammadiyah Kabupaten Pemalang."}
+                : "Jelajahi koleksi E-book, Karya Ilmiah, Novel, Cerpen, Puisi, Artikel, dan Opini pelajar Muhammadiyah Kabupaten Pemalang secara daring."}
             </p>
           </motion.div>
         </div>
@@ -194,10 +224,10 @@ export function LibraryPageView({
         </div>
       </section>
 
-      {/* 2. DASHBOARD 4 KATEGORI PERPUSTAKAAN & PENCARIAN */}
+      {/* 2. DASHBOARD 7 KATEGORI PERPUSTAKAAN & PENCARIAN */}
       <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
-        {/* 4 Kartu Kategori Utama */}
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {/* 7 Kartu Kategori */}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {LIBRARY_CATEGORIES.map((cat) => {
             const style = getCategoryStyle(cat.label);
             const Icon = style.Icon;
@@ -221,14 +251,14 @@ export function LibraryPageView({
               >
                 <div className="flex items-start justify-between gap-2">
                   <div
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-[#0c4a6e] ${
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border-2 border-[#0c4a6e] sm:h-11 sm:w-11 ${
                       active ? "bg-brand-mint text-[#0c4a6e]" : style.iconBg
                     }`}
                   >
                     <Icon className="h-5 w-5" />
                   </div>
                   <span
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-black ${
+                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-black sm:text-[11px] ${
                       active
                         ? "bg-white/15 text-brand-mint"
                         : "bg-sky-100 text-[#0c4a6e]"
@@ -238,8 +268,8 @@ export function LibraryPageView({
                   </span>
                 </div>
 
-                <div className="mt-4">
-                  <h2 className="text-base font-black leading-tight sm:text-lg">
+                <div className="mt-3.5">
+                  <h2 className="text-sm font-black leading-tight sm:text-base">
                     {cat.label}
                   </h2>
                   <p
@@ -253,9 +283,54 @@ export function LibraryPageView({
               </button>
             );
           })}
+
+          {/* Kartu ke-8: Semua Koleksi (membuat grid 4x2 simetris di Desktop) */}
+          <button
+            type="button"
+            onClick={() => setActiveCategory("ALL")}
+            className={`group flex cursor-pointer flex-col justify-between rounded-3xl border-[3px] p-4 text-left transition-all sm:p-5 ${
+              activeCategory === "ALL"
+                ? "border-[#0c4a6e] bg-[#0c4a6e] text-white shadow-[5px_5px_0px_#4ade80] -translate-y-0.5"
+                : "border-[#0c4a6e] bg-brand-ice/70 text-[#0c4a6e] shadow-[5px_5px_0px_#0c4a6e] hover:-translate-y-0.5 hover:bg-brand-ice"
+            }`}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border-2 border-[#0c4a6e] sm:h-11 sm:w-11 ${
+                  activeCategory === "ALL"
+                    ? "bg-brand-mint text-[#0c4a6e]"
+                    : "bg-white text-[#0c4a6e]"
+                }`}
+              >
+                <Sparkles className="h-5 w-5" />
+              </div>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[10px] font-black sm:text-[11px] ${
+                  activeCategory === "ALL"
+                    ? "bg-white/15 text-brand-mint"
+                    : "bg-white text-[#0c4a6e]"
+                }`}
+              >
+                {initialItems.length} Total
+              </span>
+            </div>
+
+            <div className="mt-3.5">
+              <h2 className="text-sm font-black leading-tight sm:text-base">
+                Semua Koleksi
+              </h2>
+              <p
+                className={`mt-1 line-clamp-2 text-[11px] font-semibold leading-relaxed sm:text-xs ${
+                  activeCategory === "ALL" ? "text-sky-100" : "text-slate-600"
+                }`}
+              >
+                Tampilkan seluruh koleksi bacaan lintas 7 kategori.
+              </p>
+            </div>
+          </button>
         </div>
 
-        {/* Bar Pencarian & Tombol Semua Koleksi */}
+        {/* Bar Pencarian */}
         <div className="mt-5 flex flex-col gap-3 rounded-3xl border-[3px] border-[#0c4a6e] bg-white p-3.5 shadow-[5px_5px_0px_#0c4a6e] sm:flex-row sm:items-center sm:p-4">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-brand-blue" />
@@ -263,7 +338,7 @@ export function LibraryPageView({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari judul e-book, karya ilmiah, artikel, opini, atau nama penulis..."
+              placeholder="Cari judul e-book, karya ilmiah, novel, cerpen, puisi, artikel, opini, atau penulis..."
               aria-label="Cari koleksi perpustakaan"
               className="w-full rounded-2xl border-2 border-sky-100 bg-brand-ice/70 py-2.5 pr-10 pl-11 text-sm font-bold text-[#0c4a6e] placeholder:text-slate-400 focus:border-brand-blue focus:bg-white focus:outline-none"
             />
@@ -279,18 +354,13 @@ export function LibraryPageView({
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setActiveCategory("ALL")}
-            className={`inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-2xl border-2 px-4 py-2.5 text-xs font-black transition-all ${
-              activeCategory === "ALL"
-                ? "border-[#0c4a6e] bg-brand-mint text-[#0c4a6e] shadow-[3px_3px_0px_#0c4a6e]"
-                : "border-sky-200 bg-brand-ice/70 text-[#0c4a6e] hover:border-[#0c4a6e]"
-            }`}
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Semua Koleksi ({initialItems.length})</span>
-          </button>
+          <div className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-2xl border-2 border-[#0c4a6e] bg-brand-mint px-4 py-2.5 text-xs font-black text-[#0c4a6e]">
+            <Library className="h-3.5 w-3.5" />
+            <span>
+              {activeCategory === "ALL" ? "Semua" : activeCategory}:{" "}
+              {filteredItems.length} Koleksi
+            </span>
+          </div>
         </div>
       </section>
 
@@ -327,14 +397,14 @@ export function LibraryPageView({
             {filteredItems.map((item, idx) => {
               const style = getCategoryStyle(item.category);
               const Icon = style.Icon;
-              const isPdf = isDrivePdfCategory(item.category);
+              const isPdf = resolveLibraryContentMode(item) === "pdf";
 
               return (
                 <motion.article
                   key={item.id}
                   initial={{ opacity: 0, y: 18 }}
                   whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.15 }}
+                  viewport={{ once: true, amount: 0.1 }}
                   transition={{ duration: 0.35, delay: (idx % 3) * 0.05 }}
                   className="group flex flex-col overflow-hidden rounded-[28px] border-[3px] border-[#0c4a6e] bg-white shadow-[6px_6px_0px_#0c4a6e] transition-transform hover:-translate-y-1"
                 >
@@ -344,6 +414,7 @@ export function LibraryPageView({
                       <img
                         src={item.coverUrl}
                         alt={item.title}
+                        loading="lazy"
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
                     ) : (

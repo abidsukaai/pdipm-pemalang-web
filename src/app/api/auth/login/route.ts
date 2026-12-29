@@ -7,9 +7,9 @@ import { assertSameOrigin, handleRouteError } from "@/shared/lib/api-response";
 import { RateLimitError } from "@/shared/lib/errors";
 import { logger } from "@/shared/lib/logger";
 import {
-  checkRateLimit,
+  checkRateLimitPersistent,
   getClientIp,
-  resetRateLimit,
+  resetRateLimitPersistent,
 } from "@/shared/lib/rate-limit";
 import { getDefaultRouteForRole, getRoleMeta } from "@/shared/lib/rbac";
 
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
 
     // 1. Batasi percobaan menyeluruh per IP (cegah password spraying lintas akun)
     const ipRateKey = `login:ip:${ip}`;
-    const ipLimit = checkRateLimit(ipRateKey, {
+    const ipLimit = await checkRateLimitPersistent(ipRateKey, {
       maxAttempts: 20,
       windowMs: 15 * 60 * 1000,
     });
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
 
     // 2. Batasi percobaan spesifik per IP + akun
     const accountRateKey = `login:${ip}:${normalizedIdentifier}`;
-    const accountLimit = checkRateLimit(accountRateKey, {
+    const accountLimit = await checkRateLimitPersistent(accountRateKey, {
       maxAttempts: 5,
       windowMs: 15 * 60 * 1000,
     });
@@ -64,7 +64,7 @@ export async function POST(request: Request) {
     });
 
     // Reset counter akun jika login sukses
-    resetRateLimit(accountRateKey);
+    await resetRateLimitPersistent(accountRateKey);
     await setSessionCookie(token);
 
     const roleMeta = getRoleMeta(user.role);

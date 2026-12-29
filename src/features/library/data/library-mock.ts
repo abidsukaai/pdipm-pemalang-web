@@ -1,16 +1,29 @@
-export type LibraryCategory = "E-book" | "Karya Ilmiah" | "Artikel" | "Opini";
+export type LibraryCategory =
+  | "E-book"
+  | "Karya Ilmiah"
+  | "Novel"
+  | "Cerpen"
+  | "Puisi"
+  | "Artikel"
+  | "Opini";
 
 export type LibraryCategorySlug =
   | "ebook"
   | "karya-ilmiah"
+  | "novel"
+  | "cerpen"
+  | "puisi"
   | "artikel"
   | "opini";
+
+export type LibraryContentMode = "pdf" | "text";
 
 export interface LibraryItem {
   id: string;
   slug: string;
   title: string;
   category: LibraryCategory;
+  contentMode?: LibraryContentMode;
   author: string;
   publishedAt: string;
   year?: string;
@@ -18,6 +31,7 @@ export interface LibraryItem {
   pagesLabel?: string;
   summary: string;
   coverUrl?: string;
+  pdfUrl?: string;
   driveUrl?: string;
   content: string[];
   featured?: boolean;
@@ -26,37 +40,79 @@ export interface LibraryItem {
 export const LIBRARY_CATEGORIES: {
   label: LibraryCategory;
   slug: LibraryCategorySlug;
-  mode: "drive_pdf" | "web_article";
+  defaultMode: LibraryContentMode;
   shortDesc: string;
 }[] = [
   {
     label: "E-book",
     slug: "ebook",
-    mode: "drive_pdf",
+    defaultMode: "pdf",
     shortDesc: "Buku digital, modul perkaderan, dan panduan gerakan IPM.",
   },
   {
     label: "Karya Ilmiah",
     slug: "karya-ilmiah",
-    mode: "drive_pdf",
+    defaultMode: "pdf",
     shortDesc: "Makalah, hasil riset pelajar, dan kajian akademis kader.",
+  },
+  {
+    label: "Novel",
+    slug: "novel",
+    defaultMode: "pdf",
+    shortDesc: "Karya fiksi panjang dan kisah inspiratif pelajar Muhammadiyah.",
+  },
+  {
+    label: "Cerpen",
+    slug: "cerpen",
+    defaultMode: "text",
+    shortDesc: "Cerita pendek kreatif penuh makna dari kader IPM Pemalang.",
+  },
+  {
+    label: "Puisi",
+    slug: "puisi",
+    defaultMode: "text",
+    shortDesc: "Antologi sajak, renungan puitis, dan ekspresi rasa pelajar.",
   },
   {
     label: "Artikel",
     slug: "artikel",
-    mode: "web_article",
+    defaultMode: "text",
     shortDesc: "Tulisan informatif, edukatif, dan catatan keilmuan pelajar.",
   },
   {
     label: "Opini",
     slug: "opini",
-    mode: "web_article",
+    defaultMode: "text",
     shortDesc: "Gagasan kritis, esai reflektif, dan sudut pandang kader IPM.",
   },
 ];
 
+export function isDefaultPdfCategory(category: LibraryCategory): boolean {
+  return (
+    category === "E-book" ||
+    category === "Karya Ilmiah" ||
+    category === "Novel"
+  );
+}
+
+/** Menentukan mode tampilan aktual sebuah koleksi (kompatibel dengan data lama) */
+export function resolveLibraryContentMode(
+  item: Pick<LibraryItem, "category" | "contentMode" | "pdfUrl" | "driveUrl" | "content">
+): LibraryContentMode {
+  if (item.contentMode === "pdf" || item.contentMode === "text") {
+    return item.contentMode;
+  }
+  if (item.pdfUrl?.trim() || item.driveUrl?.trim()) {
+    return "pdf";
+  }
+  if (Array.isArray(item.content) && item.content.length > 0) {
+    return "text";
+  }
+  return isDefaultPdfCategory(item.category) ? "pdf" : "text";
+}
+
 export function isDrivePdfCategory(category: LibraryCategory): boolean {
-  return category === "E-book" || category === "Karya Ilmiah";
+  return isDefaultPdfCategory(category);
 }
 
 export function categoryToSlug(category: LibraryCategory): LibraryCategorySlug {
@@ -65,6 +121,12 @@ export function categoryToSlug(category: LibraryCategory): LibraryCategorySlug {
       return "ebook";
     case "Karya Ilmiah":
       return "karya-ilmiah";
+    case "Novel":
+      return "novel";
+    case "Cerpen":
+      return "cerpen";
+    case "Puisi":
+      return "puisi";
     case "Artikel":
       return "artikel";
     case "Opini":
@@ -79,12 +141,40 @@ export function slugToCategory(slug?: string | null): LibraryCategory | null {
       return "E-book";
     case "karya-ilmiah":
       return "Karya Ilmiah";
+    case "novel":
+      return "Novel";
+    case "cerpen":
+      return "Cerpen";
+    case "puisi":
+      return "Puisi";
     case "artikel":
       return "Artikel";
     case "opini":
       return "Opini";
     default:
       return null;
+  }
+}
+
+/**
+ * Validasi URL PDF yang diunggah ke Supabase Storage milik proyek.
+ * Mencegah penyisipan URL sembarangan di iframe PDF viewer.
+ */
+export function isValidSupabasePdfUrl(rawUrl?: string): boolean {
+  const value = rawUrl?.trim();
+  if (!value) return false;
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== "https:") return false;
+    const host = parsed.hostname.toLowerCase();
+    const isSupabaseHost = host.endsWith(".supabase.co");
+    const isStoragePublicPath = parsed.pathname.includes(
+      "/storage/v1/object/public/"
+    );
+    const isPdfFile = /\.pdf$/i.test(parsed.pathname);
+    return isSupabaseHost && isStoragePublicPath && isPdfFile;
+  } catch {
+    return false;
   }
 }
 
@@ -139,6 +229,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     title:
       "Menumbuhkan Budaya Literasi Kritis di Lingkungan Pelajar Pemalang",
     category: "Artikel",
+    contentMode: "text",
     author: "Bidang PIP PD IPM Pemalang",
     publishedAt: "29 Desember 2026",
     year: "2026",
@@ -158,6 +249,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     title:
       "Pelajar Harmoni di Era Kecerdasan Buatan: Antara Kemudahan dan Kemandirian Berpikir",
     category: "Opini",
+    contentMode: "text",
     author: "Tim Literasi PD IPM Pemalang",
     publishedAt: "29 Desember 2026",
     year: "2026",

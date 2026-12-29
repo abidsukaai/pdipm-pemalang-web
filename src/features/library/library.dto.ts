@@ -1,14 +1,19 @@
 import { FieldError, ValidationError } from "@/shared/lib/errors";
 import {
   extractGoogleDriveFileId,
-  isDrivePdfCategory,
+  isDefaultPdfCategory,
+  isValidSupabasePdfUrl,
   LibraryCategory,
+  LibraryContentMode,
   LibraryItem,
 } from "@/features/library/data/library-mock";
 
 const VALID_LIBRARY_CATEGORIES: LibraryCategory[] = [
   "E-book",
   "Karya Ilmiah",
+  "Novel",
+  "Cerpen",
+  "Puisi",
   "Artikel",
   "Opini",
 ];
@@ -77,7 +82,7 @@ export function validateLibraryList(raw: unknown): LibraryItem[] {
     if (!category) {
       errors.push({
         field: `library[${index}].category`,
-        message: `Kategori koleksi ke-${index + 1} harus salah satu dari E-book, Karya Ilmiah, Artikel, atau Opini.`,
+        message: `Kategori koleksi ke-${index + 1} harus salah satu dari E-book, Karya Ilmiah, Novel, Cerpen, Puisi, Artikel, atau Opini.`,
       });
       return;
     }
@@ -92,24 +97,59 @@ export function validateLibraryList(raw: unknown): LibraryItem[] {
     if (!summary) {
       errors.push({
         field: `library[${index}].summary`,
-        message: `Ringkasan/abstrak koleksi "${title || `#${index + 1}`}" wajib diisi.`,
+        message: `Ringkasan/sinopsis koleksi "${title || `#${index + 1}`}" wajib diisi.`,
       });
     }
 
+    const pdfUrl = typeof r.pdfUrl === "string" ? r.pdfUrl.trim() : "";
     const driveUrl = typeof r.driveUrl === "string" ? r.driveUrl.trim() : "";
     const rawContent = Array.isArray(r.content)
       ? r.content
-          .map((p) => (typeof p === "string" ? p.trim() : ""))
+          .map((block) =>
+            typeof block === "string"
+              ? category === "Puisi"
+                ? block
+                    .split(/\r?\n/)
+                    .map((line) => line.trimEnd())
+                    .join("\n")
+                    .trim()
+                : block.trim()
+              : ""
+          )
           .filter(Boolean)
       : [];
 
-    if (isDrivePdfCategory(category)) {
-      if (!driveUrl) {
+    // Tentukan mode konten (mendukung data lama yang belum menyimpan contentMode)
+    let contentMode: LibraryContentMode;
+    if (r.contentMode === "pdf" || r.contentMode === "text") {
+      contentMode = r.contentMode;
+    } else if (pdfUrl || driveUrl) {
+      contentMode = "pdf";
+    } else if (rawContent.length > 0) {
+      contentMode = "text";
+    } else {
+      contentMode = isDefaultPdfCategory(category) ? "pdf" : "text";
+    }
+
+    if (contentMode === "pdf") {
+      const hasSupabasePdf = Boolean(pdfUrl);
+      const hasDrivePdf = Boolean(driveUrl);
+
+      if (!hasSupabasePdf && !hasDrivePdf) {
         errors.push({
-          field: `library[${index}].driveUrl`,
-          message: `Tautan Google Drive PDF wajib diisi untuk ${category} "${title || `#${index + 1}`}".`,
+          field: `library[${index}].pdfUrl`,
+          message: `Unggah file PDF atau isi tautan Google Drive untuk ${category} "${title || `#${index + 1}`}".`,
         });
-      } else if (!extractGoogleDriveFileId(driveUrl)) {
+      }
+
+      if (hasSupabasePdf && !isValidSupabasePdfUrl(pdfUrl)) {
+        errors.push({
+          field: `library[${index}].pdfUrl`,
+          message: `URL PDF Supabase untuk "${title || `#${index + 1}`}" tidak valid. Gunakan tombol unggah PDF yang tersedia.`,
+        });
+      }
+
+      if (hasDrivePdf && !extractGoogleDriveFileId(driveUrl)) {
         errors.push({
           field: `library[${index}].driveUrl`,
           message: `Tautan Google Drive untuk "${title || `#${index + 1}`}" tidak valid. Gunakan link file Google Drive (contoh: https://drive.google.com/file/d/.../view).`,
@@ -118,7 +158,7 @@ export function validateLibraryList(raw: unknown): LibraryItem[] {
     } else if (rawContent.length === 0) {
       errors.push({
         field: `library[${index}].content`,
-        message: `Isi tulisan wajib diisi minimal 1 paragraf untuk ${category} "${title || `#${index + 1}`}".`,
+        message: `Isi tulisan wajib diisi minimal 1 ${category === "Puisi" ? "bait" : "paragraf"} untuk ${category} "${title || `#${index + 1}`}".`,
       });
     }
 
@@ -157,17 +197,17 @@ export function validateLibraryList(raw: unknown): LibraryItem[] {
       slug: uniqueSlug,
       title,
       category,
+      contentMode,
       author,
       publishedAt,
       year,
-      readTime: isDrivePdfCategory(category)
-        ? undefined
-        : readTime || "4 menit baca",
-      pagesLabel: isDrivePdfCategory(category) ? pagesLabel : undefined,
+      readTime: contentMode === "pdf" ? undefined : readTime || "4 menit baca",
+      pagesLabel: contentMode === "pdf" ? pagesLabel : undefined,
       summary,
       coverUrl,
-      driveUrl: isDrivePdfCategory(category) ? driveUrl : undefined,
-      content: isDrivePdfCategory(category) ? [] : rawContent,
+      pdfUrl: contentMode === "pdf" && pdfUrl ? pdfUrl : undefined,
+      driveUrl: contentMode === "pdf" && driveUrl ? driveUrl : undefined,
+      content: contentMode === "pdf" ? [] : rawContent,
       featured: Boolean(r.featured),
     });
   });

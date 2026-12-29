@@ -23,7 +23,8 @@ const siteUrl = getSiteUrl();
 const siteOrigin = siteUrl.origin;
 
 const defaultTitle = `${SITE_CONFIG.name} — Website Resmi`;
-const defaultDescription = `${SITE_CONFIG.fullName} (${SITE_CONFIG.name}) adalah organisasi otonom Muhammadiyah yang menjadi wadah gerakan dakwah, perkaderan, literasi, dan pemberdayaan pelajar Islam berkemajuan di Kabupaten Pemalang, Jawa Tengah. Memuat profil struktur pimpinan, berita, agenda kegiatan, galeri, serta jaringan Pimpinan Cabang (PC) dan Pimpinan Ranting (PR).`;
+const defaultDescription =
+  "Portal resmi PD IPM Kabupaten Pemalang (#PelajarHarmoni): profil, struktur pimpinan, agenda kegiatan, berita, perpustakaan digital, galeri, serta data PC & PR.";
 
 export const metadata: Metadata = {
   metadataBase: siteUrl,
@@ -39,16 +40,13 @@ export const metadata: Metadata = {
     "Pimpinan Daerah Ikatan Pelajar Muhammadiyah Kabupaten Pemalang",
     "Pelajar Muhammadiyah Pemalang",
     "Organisasi Pelajar Pemalang",
+    "Perpustakaan Digital IPM Pemalang",
     "PC IPM Pemalang",
     "PR IPM Pemalang",
   ],
-  alternates: {
-    canonical: "/",
-  },
   openGraph: {
     type: "website",
     locale: "id_ID",
-    url: "/",
     siteName: SITE_CONFIG.name,
     title: defaultTitle,
     description: defaultDescription,

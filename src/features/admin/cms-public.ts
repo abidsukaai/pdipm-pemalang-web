@@ -2,6 +2,7 @@ import { cacheLife } from "next/cache";
 import { connection } from "next/server";
 import { CmsStoreData } from "@/features/admin/content.dto";
 import { contentRepository } from "@/features/admin/content.repository";
+import { normalizeEventsSchedule } from "@/features/events/event-schedule";
 
 /** Daftar aset statis yang benar-benar tersedia di folder public/images/ */
 const VALID_STATIC_IMAGES = new Set([
@@ -13,6 +14,10 @@ const VALID_STATIC_IMAGES = new Set([
 function sanitizeAssetUrl(rawUrl?: string): string {
   const trimmed = rawUrl?.trim() ?? "";
   if (!trimmed) return "";
+  // Sisa path /uploads/... dari upload lokal lama tidak tersedia di Vercel Serverless
+  if (trimmed.startsWith("/uploads/")) {
+    return "";
+  }
   if (trimmed.startsWith("/images/") && !VALID_STATIC_IMAGES.has(trimmed)) {
     return "";
   }
@@ -71,6 +76,7 @@ function sanitizeBranches(
 ): CmsStoreData["branches"] {
   return branches.map((pc) => ({
     ...pc,
+    skFileUrl: sanitizeAssetUrl(pc.skFileUrl) || undefined,
     bph: pc.bph.map((officer) => ({
       ...officer,
       photoPath: sanitizeAssetUrl(officer.photoPath) || undefined,
@@ -105,7 +111,8 @@ export async function getCachedPublicNewsForMetadata() {
 export async function getCachedPublicEventsForMetadata() {
   "use cache";
   cacheLife("minutes");
-  return contentRepository.getSection("events");
+  const events = await contentRepository.getSection("events");
+  return normalizeEventsSchedule(events);
 }
 
 export async function getCachedPublicLibraryForMetadata() {
@@ -122,6 +129,7 @@ export async function getPublicCmsStore(): Promise<CmsStoreData> {
   return {
     ...store,
     news: sanitizeNews(store.news),
+    events: normalizeEventsSchedule(store.events),
     gallery: sanitizeGallery(store.gallery),
     structure: sanitizeStructure(store.structure),
     branches: sanitizeBranches(store.branches),
@@ -137,7 +145,8 @@ export async function getPublicNews() {
 
 export async function getPublicEvents() {
   await connection();
-  return contentRepository.getSection("events");
+  const events = await contentRepository.getSection("events");
+  return normalizeEventsSchedule(events);
 }
 
 export async function getPublicGallery() {

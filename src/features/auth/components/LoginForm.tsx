@@ -15,6 +15,7 @@ import {
   AlertCircle,
   Loader2,
   Sparkles,
+  HelpCircle,
 } from "lucide-react";
 import { apiClient, getErrorMessage } from "@/shared/lib/api-client";
 import { AsteriskOrnament } from "@/shared/components/ui/MotionOrnaments";
@@ -149,14 +150,14 @@ export function LoginForm() {
 
             <div className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#0c4a6e] bg-brand-mint px-3 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#0c4a6e]">
               <Sparkles className="h-3 w-3" />
-              <span>Portal Internal &amp; Admin</span>
+              <span>Portal Internal Pengurus</span>
             </div>
 
             <h1 className="mt-2.5 text-2xl font-black tracking-tight text-[#0c4a6e]">
               Masuk Dashboard
             </h1>
             <p className="mt-1 text-xs font-bold text-slate-500">
-              {SITE_CONFIG.name} • Admin Utama, Pimpinan Harian &amp; 8 Bidang
+              {SITE_CONFIG.name} • {SITE_CONFIG.period}
             </p>
           </div>
 
@@ -184,6 +185,7 @@ export function LoginForm() {
                 <UserRound className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-brand-blue" />
                 <input
                   id="login-identifier"
+                  name="identifier"
                   type="text"
                   autoComplete="username"
                   required
@@ -206,6 +208,7 @@ export function LoginForm() {
                 <Lock className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-brand-blue" />
                 <input
                   id="login-password"
+                  name="password"
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
                   required
@@ -253,9 +256,24 @@ export function LoginForm() {
             </motion.button>
           </form>
 
-          <div className="mt-6 flex items-center justify-center gap-2 rounded-2xl border border-sky-100 bg-brand-ice/70 px-3.5 py-2.5 text-[11px] font-bold text-slate-600">
+          {/* Panduan Pemulihan Akses */}
+          <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-[11px] font-semibold text-slate-500">
+            <HelpCircle className="h-3.5 w-3.5 shrink-0 text-brand-blue" />
+            <span>
+              Lupa kata sandi? Hubungi Admin Utama via{" "}
+              <a
+                href={`mailto:${SITE_CONFIG.email}?subject=Permintaan%20Reset%20Akun%20Portal%20PD%20IPM%20Pemalang`}
+                className="font-extrabold text-brand-blue hover:underline"
+              >
+                email resmi
+              </a>
+              .
+            </span>
+          </p>
+
+          <div className="mt-4 flex items-center justify-center gap-2 rounded-2xl border border-sky-100 bg-brand-ice/70 px-3.5 py-2.5 text-[11px] font-bold text-slate-600">
             <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
-            <span>Sesi terenkripsi httpOnly Cookie + RBAC PostgreSQL</span>
+            <span>Koneksi terenkripsi &amp; akses berbasis peran</span>
           </div>
         </div>
       </motion.div>

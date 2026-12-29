@@ -1,8 +1,18 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { getPublicCmsStore } from "@/features/admin/cms-public";
 import { HeroAndGreeting } from "@/features/home/components/HeroAndGreeting";
 import { HomeHighlights } from "@/features/home/components/HomeHighlights";
 import { HomeEventItem, HomeStatItem } from "@/features/home/data/home-mock";
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    url: "/",
+  },
+};
 
 async function LiveHomeContent() {
   const store = await getPublicCmsStore();
@@ -59,7 +69,15 @@ async function LiveHomeContent() {
         3
       )
     : [];
-  const liveGallery = store.gallery.photos.slice(0, 4);
+
+  // Prioritaskan foto galeri asli agar Cuplikan Galeri Beranda tidak didominasi kartu kosong
+  const galleryWithPhotos = store.gallery.photos.filter((p) =>
+    Boolean(p.imageUrl?.trim())
+  );
+  const liveGallery = (
+    galleryWithPhotos.length > 0 ? galleryWithPhotos : store.gallery.photos
+  ).slice(0, 4);
+
   const ketum = store.structure.pimpinanHarian.ketuaUmum;
 
   return (

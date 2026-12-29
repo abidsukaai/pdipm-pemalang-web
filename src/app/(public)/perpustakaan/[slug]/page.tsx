@@ -5,12 +5,15 @@ import { notFound } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
+  BookMarked,
   BookOpen,
   Calendar,
   Clock,
+  Feather,
   FileText,
   GraduationCap,
   PenLine,
+  ScrollText,
   User,
 } from "lucide-react";
 import {
@@ -19,8 +22,8 @@ import {
 } from "@/features/admin/cms-public";
 import {
   categoryToSlug,
-  isDrivePdfCategory,
   LibraryCategory,
+  resolveLibraryContentMode,
 } from "@/features/library/data/library-mock";
 import { LibraryPdfReader } from "@/features/library/components/LibraryPdfReader";
 import { ShareActionButtons } from "@/shared/components/ui/ShareActionButtons";
@@ -43,6 +46,12 @@ function CategoryIcon({ category }: { category: LibraryCategory }) {
       return <BookOpen className="h-3.5 w-3.5" />;
     case "Karya Ilmiah":
       return <GraduationCap className="h-3.5 w-3.5" />;
+    case "Novel":
+      return <BookMarked className="h-3.5 w-3.5" />;
+    case "Cerpen":
+      return <Feather className="h-3.5 w-3.5" />;
+    case "Puisi":
+      return <ScrollText className="h-3.5 w-3.5" />;
     case "Artikel":
       return <FileText className="h-3.5 w-3.5" />;
     case "Opini":
@@ -100,7 +109,8 @@ async function LibraryDetailContent({ params }: LibraryDetailPageProps) {
     notFound();
   }
 
-  const isPdf = isDrivePdfCategory(item.category);
+  const isPdf = resolveLibraryContentMode(item) === "pdf";
+  const isPoem = !isPdf && item.category === "Puisi";
   const categorySlug = categoryToSlug(item.category);
   const itemPath = `/perpustakaan/${encodeURIComponent(item.slug)}`;
   const validCoverUrl = item.coverUrl?.trim() || "";
@@ -215,17 +225,32 @@ async function LibraryDetailContent({ params }: LibraryDetailPageProps) {
                 <LibraryPdfReader
                   title={item.title}
                   category={item.category}
+                  pdfUrl={item.pdfUrl}
                   driveUrl={item.driveUrl}
                   pagesLabel={item.pagesLabel}
                   year={item.year}
                 />
+              </div>
+            ) : isPoem ? (
+              <div className="mx-auto mt-8 max-w-2xl space-y-6 rounded-3xl border-2 border-sky-100 bg-gradient-to-b from-brand-ice/40 to-white px-6 py-8 text-center sm:px-10 sm:py-10">
+                {item.content.map((stanza, index) => (
+                  <p
+                    key={index}
+                    className="whitespace-pre-line font-serif text-base font-medium italic leading-[2] text-slate-800 sm:text-lg"
+                  >
+                    {stanza}
+                  </p>
+                ))}
+                <p className="pt-4 text-xs font-black uppercase tracking-widest text-brand-blue">
+                  — {item.author} —
+                </p>
               </div>
             ) : (
               <div className="mt-6 space-y-5">
                 {item.content.map((paragraph, index) => (
                   <p
                     key={index}
-                    className="text-sm font-medium leading-[1.85] text-slate-700 sm:text-base"
+                    className="whitespace-pre-line text-sm font-medium leading-[1.85] text-slate-700 sm:text-base"
                   >
                     {paragraph}
                   </p>

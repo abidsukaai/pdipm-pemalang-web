@@ -7,6 +7,15 @@ export const metadata: Metadata = {
   title: "Galeri Dokumentasi",
   description:
     "Dokumentasi foto dan arsip visual kegiatan PD IPM Kabupaten Pemalang.",
+  alternates: {
+    canonical: "/galeri",
+  },
+  openGraph: {
+    url: "/galeri",
+    title: "Galeri Dokumentasi | PD IPM Pemalang",
+    description:
+      "Dokumentasi foto dan arsip visual kegiatan PD IPM Kabupaten Pemalang.",
+  },
 };
 
 async function LiveGalleryContent() {

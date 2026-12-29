@@ -7,6 +7,15 @@ export const metadata: Metadata = {
   title: "Agenda & Kegiatan",
   description:
     "Jadwal kegiatan, perkaderan, kajian, dan agenda resmi PD IPM Kabupaten Pemalang Periode 2026–2028.",
+  alternates: {
+    canonical: "/kegiatan",
+  },
+  openGraph: {
+    url: "/kegiatan",
+    title: "Agenda & Kegiatan | PD IPM Pemalang",
+    description:
+      "Jadwal kegiatan, perkaderan, kajian, dan agenda resmi PD IPM Kabupaten Pemalang Periode 2026–2028.",
+  },
 };
 
 async function LiveEventsContent() {

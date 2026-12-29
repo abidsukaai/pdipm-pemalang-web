@@ -1,6 +1,7 @@
 import { FieldError, ValidationError } from "@/shared/lib/errors";
 import { NewsArticleItem, ArticleCategory } from "@/features/news/data/news-mock";
 import { EventItem, EventStatus, EventAccent } from "@/features/events/data/events-mock";
+import { normalizeEventSchedule } from "@/features/events/event-schedule";
 import { GalleryPhotoItem } from "@/features/gallery/data/gallery-mock";
 import {
   BidangDivisionItem,
@@ -187,6 +188,8 @@ export function validateEventsList(raw: unknown): EventItem[] {
   }
 
   const errors: FieldError[] = [];
+  const currentYear = String(new Date().getFullYear());
+
   const cleaned: EventItem[] = raw.map((item, idx) => {
     const r = (item ?? {}) as Record<string, unknown>;
     const title = typeof r.title === "string" ? r.title.trim() : "";
@@ -233,7 +236,7 @@ export function validateEventsList(raw: unknown): EventItem[] {
       ? r.rundownHighlights.map((x) => String(x).trim()).filter(Boolean)
       : [];
 
-    return {
+    const draft: EventItem = {
       id:
         typeof r.id === "string" && r.id.trim()
           ? r.id.trim()
@@ -254,7 +257,9 @@ export function validateEventsList(raw: unknown): EventItem[] {
           ? r.monthShort.trim().toUpperCase()
           : "JAN",
       year:
-        typeof r.year === "string" && r.year.trim() ? r.year.trim() : "2027",
+        typeof r.year === "string" && r.year.trim()
+          ? r.year.trim()
+          : currentYear,
       dateLabel,
       timeLabel:
         typeof r.timeLabel === "string" && r.timeLabel.trim()
@@ -279,6 +284,8 @@ export function validateEventsList(raw: unknown): EventItem[] {
             ],
       accent,
     };
+
+    return normalizeEventSchedule(draft);
   });
 
   if (errors.length > 0) throw new ValidationError(errors);

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowRight,
@@ -110,6 +111,12 @@ export function HeroAndGreeting({
     setKetumImgError(false);
   }, [chairman.photoPath]);
 
+  const canUseNextImage = Boolean(
+    chairman.photoPath &&
+      (chairman.photoPath.startsWith("/") ||
+        chairman.photoPath.includes(".supabase.co"))
+  );
+
   const renderPillarIcon = (id: string, idx: number) => {
     if (id === "ilmu" || (id !== "gerak" && id !== "karya" && idx % 3 === 0)) {
       return <BookOpen className="h-4 w-4 text-brand-blue" />;
@@ -195,7 +202,7 @@ export function HeroAndGreeting({
                   <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                   <span>{tagline}</span>
                 </motion.span>
-                <span className="rounded-full border-2 border-white/50 bg-white/15 px-3 py-1 text-[11px] font-extrabold text-white backdrop-blur-md sm:px-3.5 sm:py-1.5 sm:text-xs">
+                <span className="rounded-full border-2 border-white/50 bg-[#082f49]/45 px-3 py-1 text-[11px] font-extrabold text-white backdrop-blur-md sm:px-3.5 sm:py-1.5 sm:text-xs">
                   {period}
                 </span>
               </div>
@@ -345,10 +352,10 @@ export function HeroAndGreeting({
                     <div className="rounded-xl border-[2.5px] border-[#0c4a6e] bg-gradient-to-br from-[#0284c7] via-[#0ea5e9] to-[#38bdf8] p-3 sm:rounded-2xl sm:border-[3px] sm:p-5">
                       <div className="flex items-center justify-between gap-2 border-b-2 border-white/30 pb-2.5 sm:gap-2.5 sm:pb-3">
                         <div className="min-w-0">
-                          <p className="text-[9px] font-black uppercase tracking-wider text-brand-mint sm:text-[11px]">
+                          <p className="inline-block rounded-full bg-[#082f49]/75 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-brand-mint sm:text-[11px]">
                             Ekosistem Gerakan
                           </p>
-                          <h2 className="mt-0.5 truncate text-sm font-black text-white sm:text-lg">
+                          <h2 className="mt-1 truncate text-sm font-black text-white sm:text-lg">
                             Jejaring IPM Pemalang
                           </h2>
                         </div>
@@ -428,7 +435,7 @@ export function HeroAndGreeting({
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
-                            className="mt-2.5 rounded-xl border-2 border-white/40 bg-white/15 px-2.5 py-1.5 text-[10px] font-extrabold leading-snug text-white sm:mt-3.5 sm:rounded-2xl sm:px-3.5 sm:py-2.5 sm:text-[11px]"
+                            className="mt-2.5 rounded-xl border-2 border-white/35 bg-[#082f49]/55 px-2.5 py-1.5 text-[10px] font-extrabold leading-snug text-white sm:mt-3.5 sm:rounded-2xl sm:px-3.5 sm:py-2.5 sm:text-[11px]"
                           >
                             Ketuk angka di atas untuk melihat rincian jejaring PD IPM Pemalang.
                           </motion.div>
@@ -523,10 +530,10 @@ export function HeroAndGreeting({
          ========================================================= */}
       <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8">
         <motion.div
-          initial={{ opacity: 0, y: 24 }}
+          initial={{ opacity: 0.01, y: 12 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.55 }}
+          viewport={{ once: true, amount: 0.05 }}
+          transition={{ duration: 0.45 }}
           className="grid grid-cols-1 items-center gap-8 sm:gap-12 lg:grid-cols-12 lg:gap-14"
         >
           {/* KOLOM KIRI: KARTU POSTER KETUA UMUM */}
@@ -627,14 +634,31 @@ export function HeroAndGreeting({
                     />
                   </svg>
 
-                  {/* Foto Ketua Umum (Live dari Admin Struktur) */}
+                  {/* Foto Ketua Umum (Live dari Admin Struktur, otomatis WebP/AVIF via next/image) */}
                   {chairman.photoPath && !ketumImgError ? (
-                    <img
-                      src={chairman.photoPath}
-                      alt={chairman.name}
-                      onError={() => setKetumImgError(true)}
-                      className="relative z-10 h-[92%] w-full object-contain object-bottom drop-shadow-[0_12px_20px_rgba(0,0,0,0.35)]"
-                    />
+                    canUseNextImage ? (
+                      <div className="relative z-10 h-[92%] w-full">
+                        <Image
+                          src={chairman.photoPath}
+                          alt={chairman.name}
+                          fill
+                          priority
+                          sizes="(max-width: 640px) 260px, 360px"
+                          onError={() => setKetumImgError(true)}
+                          className="object-contain object-bottom drop-shadow-[0_12px_20px_rgba(0,0,0,0.35)]"
+                        />
+                      </div>
+                    ) : (
+                      <img
+                        src={chairman.photoPath}
+                        alt={chairman.name}
+                        width={450}
+                        height={560}
+                        decoding="async"
+                        onError={() => setKetumImgError(true)}
+                        className="relative z-10 h-[92%] w-full object-contain object-bottom drop-shadow-[0_12px_20px_rgba(0,0,0,0.35)]"
+                      />
+                    )
                   ) : (
                     <div className="relative z-10 flex h-full w-full flex-col items-center justify-center pb-16 text-center text-white sm:pb-20">
                       <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-white/50 bg-white/15 backdrop-blur-md sm:h-24 sm:w-24">
@@ -650,7 +674,7 @@ export function HeroAndGreeting({
                   )}
 
                   {/* Papan Nama Bawah */}
-                  <div className="absolute inset-x-2.5 bottom-2.5 z-20 rounded-xl border border-white/40 bg-[#082f49]/80 px-3 py-2 text-center text-white backdrop-blur-md sm:inset-x-3.5 sm:bottom-3.5 sm:rounded-2xl sm:px-4 sm:py-3">
+                  <div className="absolute inset-x-2.5 bottom-2.5 z-20 rounded-xl border border-white/40 bg-[#082f49]/85 px-3 py-2 text-center text-white backdrop-blur-md sm:inset-x-3.5 sm:bottom-3.5 sm:rounded-2xl sm:px-4 sm:py-3">
                     <p className="text-sm font-black uppercase leading-tight tracking-tight sm:text-lg">
                       {chairman.name}
                     </p>

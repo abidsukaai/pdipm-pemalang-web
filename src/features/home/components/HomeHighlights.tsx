@@ -159,6 +159,22 @@ export function HomeHighlights({
       ? selectedPhoto.imageUrl.trim()
       : "";
 
+  // Tampilkan hanya item yang memiliki foto nyata (fallback ke semua item jika belum ada foto sama sekali)
+  const realPhotos = initialGallery.filter((item) =>
+    Boolean(item.imageUrl?.trim() && !failedImages[item.id])
+  );
+  const visibleGallery =
+    realPhotos.length > 0 ? realPhotos : initialGallery;
+
+  const galleryGridClass =
+    visibleGallery.length === 1
+      ? "grid-cols-1 max-w-md"
+      : visibleGallery.length === 2
+      ? "grid-cols-2"
+      : visibleGallery.length === 3
+      ? "grid-cols-2 lg:grid-cols-3"
+      : "grid-cols-2 lg:grid-cols-4";
+
   return (
     <div className="space-y-10 pb-8 sm:space-y-16">
       {/* =========================================================
@@ -216,10 +232,10 @@ export function HomeHighlights({
                     return (
                       <motion.article
                         key={event.id}
-                        initial={{ opacity: 0, y: 20 }}
+                        initial={{ opacity: 0.01, y: 12 }}
                         whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true, amount: 0.2 }}
-                        transition={{ duration: 0.4, delay: idx * 0.08 }}
+                        viewport={{ once: true, amount: 0.05 }}
+                        transition={{ duration: 0.35, delay: idx * 0.06 }}
                         whileHover={{ y: -6, scale: 1.02 }}
                         whileTap={{ scale: 0.97 }}
                         onClick={() => setSelectedEvent(event)}
@@ -322,10 +338,10 @@ export function HomeHighlights({
           <div className="grid grid-cols-1 gap-3.5 sm:gap-5 lg:grid-cols-12">
             {/* KIRI / ATAS: BERITA UTAMA BESAR */}
             <motion.article
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0.01, y: 12 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.4 }}
+              viewport={{ once: true, amount: 0.05 }}
+              transition={{ duration: 0.35 }}
               whileHover={{ y: -5 }}
               className={`group relative overflow-hidden rounded-[24px] border-[2.5px] border-[#0c4a6e] bg-[#0c4a6e] shadow-[4px_4px_0px_#0c4a6e] sm:rounded-[32px] sm:border-[3px] sm:shadow-[7px_7px_0px_#0c4a6e] ${
                 sideArticles.length > 0 ? "lg:col-span-7" : "lg:col-span-12"
@@ -417,10 +433,10 @@ export function HomeHighlights({
                   return (
                     <motion.article
                       key={article.id}
-                      initial={{ opacity: 0, y: 20 }}
+                      initial={{ opacity: 0.01, y: 12 }}
                       whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true, amount: 0.2 }}
-                      transition={{ duration: 0.4, delay: (idx + 1) * 0.08 }}
+                      viewport={{ once: true, amount: 0.05 }}
+                      transition={{ duration: 0.35, delay: (idx + 1) * 0.06 }}
                       whileHover={{ y: -5 }}
                       className="group relative overflow-hidden rounded-2xl border-[2.5px] border-[#0c4a6e] bg-[#0c4a6e] shadow-[3px_3px_0px_#0c4a6e] sm:rounded-[28px] sm:border-[3px] sm:shadow-[6px_6px_0px_#0c4a6e]"
                     >
@@ -484,7 +500,7 @@ export function HomeHighlights({
       </section>
 
       {/* =========================================================
-          5. CUPLIKAN GALERI FOTO KEGIATAN (GRID 2x2 DI HP)
+          5. CUPLIKAN GALERI FOTO KEGIATAN
          ========================================================= */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mb-5 flex items-end justify-between gap-3 sm:mb-8">
@@ -514,8 +530,8 @@ export function HomeHighlights({
           </motion.div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-          {initialGallery.map((item, idx) => {
+        <div className={`grid gap-3 sm:gap-5 ${galleryGridClass}`}>
+          {visibleGallery.map((item, idx) => {
             const photoUrl = item.imageUrl?.trim() ?? "";
             const showPhoto = Boolean(photoUrl && !failedImages[item.id]);
 
@@ -523,10 +539,10 @@ export function HomeHighlights({
               <motion.button
                 key={item.id}
                 type="button"
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0.01, y: 12 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.4, delay: idx * 0.06 }}
+                viewport={{ once: true, amount: 0.05 }}
+                transition={{ duration: 0.35, delay: idx * 0.05 }}
                 whileHover={{ y: -6, scale: 1.02 }}
                 whileTap={{ scale: 0.96 }}
                 onClick={() => setSelectedPhoto(item)}

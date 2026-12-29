@@ -7,6 +7,15 @@ export const metadata: Metadata = {
   title: "Profil Organisasi",
   description:
     "Sejarah singkat, visi, misi, nilai gerakan #PelajarHarmoni, dan informasi umum PD IPM Kabupaten Pemalang.",
+  alternates: {
+    canonical: "/profil/organisasi",
+  },
+  openGraph: {
+    url: "/profil/organisasi",
+    title: "Profil Organisasi | PD IPM Pemalang",
+    description:
+      "Sejarah singkat, visi, misi, nilai gerakan #PelajarHarmoni, dan informasi umum PD IPM Kabupaten Pemalang.",
+  },
 };
 
 async function LiveOrganizationProfile() {
