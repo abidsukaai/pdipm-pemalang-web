@@ -404,14 +404,14 @@ export function HeroAndGreeting({
                       </div>
 
                       {/* Pop-Up Rincian Statistik */}
-                      <AnimatePresence mode="wait">
+                      <AnimatePresence mode="wait" initial={false}>
                         {activeStat ? (
                           <motion.div
                             key={activeStat.label}
-                            initial={{ opacity: 0, y: 8, scale: 0.95 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            exit={{ opacity: 0, y: 6, scale: 0.95 }}
-                            transition={SPRING}
+                            initial={{ opacity: 0, y: 5 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -4 }}
+                            transition={{ duration: 0.16, ease: "easeOut" }}
                             className="mt-2.5 rounded-xl border-2 border-[#0c4a6e] bg-[#0c4a6e] p-2.5 text-[11px] font-bold leading-relaxed text-white shadow-[3px_3px_0px_#4ade80] sm:mt-3.5 sm:rounded-2xl sm:p-3.5 sm:text-xs"
                           >
                             <div className="mb-1 flex items-center justify-between gap-2">
@@ -435,6 +435,7 @@ export function HeroAndGreeting({
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
+                            transition={{ duration: 0.15 }}
                             className="mt-2.5 rounded-xl border-2 border-white/35 bg-[#082f49]/55 px-2.5 py-1.5 text-[10px] font-extrabold leading-snug text-white sm:mt-3.5 sm:rounded-2xl sm:px-3.5 sm:py-2.5 sm:text-[11px]"
                           >
                             Ketuk angka di atas untuk melihat rincian jejaring PD IPM Pemalang.
@@ -717,62 +718,83 @@ export function HeroAndGreeting({
               </div>
             </div>
 
-            {/* 3 Pilar Sejajar di HP & Desktop */}
-            <div className="grid grid-cols-3 gap-2 pt-1 sm:gap-3.5">
-              {chairman.pillars.map((pillar, idx) => {
-                const isSelected = activePillar?.id === pillar.id;
-                const cardStyle = getPillarCardStyle(pillar.variant, idx);
+            {/* 3 Pilar Sejajar di HP & Desktop + Kotak Detail Stabil (Anti-Loncat) */}
+            <div>
+              <div className="grid grid-cols-3 gap-2 pt-1 sm:gap-3.5">
+                {chairman.pillars.map((pillar, idx) => {
+                  const isSelected = activePillar?.id === pillar.id;
+                  const cardStyle = getPillarCardStyle(pillar.variant, idx);
 
-                return (
-                  <motion.button
-                    key={pillar.id || `pillar-${idx}`}
-                    type="button"
-                    onClick={() =>
-                      setActivePillar(isSelected ? null : pillar)
-                    }
-                    whileHover={{ y: -4, scale: 1.03 }}
-                    whileTap={{ scale: 0.95, y: 0 }}
-                    transition={SPRING}
-                    className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-xl px-2 py-2.5 text-center transition-all sm:flex-row sm:gap-3 sm:rounded-2xl sm:px-4 sm:py-3.5 sm:text-left ${cardStyle}`}
+                  return (
+                    <motion.button
+                      key={pillar.id || `pillar-${idx}`}
+                      type="button"
+                      aria-expanded={isSelected}
+                      onClick={() =>
+                        setActivePillar(isSelected ? null : pillar)
+                      }
+                      whileHover={{ y: -3, scale: 1.02 }}
+                      whileTap={{ scale: 0.96, y: 0 }}
+                      transition={SPRING}
+                      className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-xl px-2 py-2.5 text-center transition-all sm:flex-row sm:gap-3 sm:rounded-2xl sm:px-4 sm:py-3.5 sm:text-left ${cardStyle} ${
+                        isSelected
+                          ? "ring-2 ring-[#0c4a6e] ring-offset-2"
+                          : ""
+                      }`}
+                    >
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#0c4a6e]/20 bg-white shadow-xs sm:h-9 sm:w-9">
+                        {renderPillarIcon(pillar.id, idx)}
+                      </span>
+                      <span className="text-[11px] font-extrabold leading-tight sm:text-sm">
+                        {pillar.label}
+                      </span>
+                    </motion.button>
+                  );
+                })}
+              </div>
+
+              <AnimatePresence initial={false}>
+                {activePillar && (
+                  <motion.div
+                    key="pillar-detail-shell"
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.22, ease: "easeOut" }}
+                    className="overflow-hidden"
                   >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#0c4a6e]/20 bg-white shadow-xs sm:h-9 sm:w-9">
-                      {renderPillarIcon(pillar.id, idx)}
-                    </span>
-                    <span className="text-[11px] font-extrabold leading-tight sm:text-sm">
-                      {pillar.label}
-                    </span>
-                  </motion.button>
-                );
-              })}
+                    <div className="pt-3.5 pb-1 pr-1 sm:pt-4">
+                      <div className="flex items-start justify-between gap-3 rounded-2xl border-2 border-[#0c4a6e] bg-brand-ice px-3.5 py-2.5 text-xs font-bold text-slate-700 shadow-[3px_3px_0px_#0c4a6e] sm:px-4 sm:py-3">
+                        <AnimatePresence mode="wait" initial={false}>
+                          <motion.div
+                            key={activePillar.id || activePillar.label}
+                            initial={{ opacity: 0, y: 4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -4 }}
+                            transition={{ duration: 0.14, ease: "easeOut" }}
+                            className="min-w-0 flex-1"
+                          >
+                            <span className="font-extrabold text-brand-blue-deep">
+                              {activePillar.label}:{" "}
+                            </span>
+                            <span>{activePillar.detail}</span>
+                          </motion.div>
+                        </AnimatePresence>
+
+                        <button
+                          type="button"
+                          onClick={() => setActivePillar(null)}
+                          aria-label="Tutup rincian pilar"
+                          className="shrink-0 cursor-pointer rounded-full p-1 text-slate-400 hover:bg-white hover:text-slate-700"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
-
-            <AnimatePresence>
-              {activePillar && (
-                <motion.div
-                  key={activePillar.id}
-                  initial={{ opacity: 0, y: 8, scale: 0.97 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 6, scale: 0.97 }}
-                  transition={SPRING}
-                  className="flex items-start justify-between gap-3 rounded-2xl border-2 border-[#0c4a6e] bg-brand-ice px-3.5 py-2.5 text-xs font-bold text-slate-700 shadow-[3px_3px_0px_#0c4a6e] sm:px-4 sm:py-3"
-                >
-                  <div>
-                    <span className="font-extrabold text-brand-blue-deep">
-                      {activePillar.label}:{" "}
-                    </span>
-                    <span>{activePillar.detail}</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setActivePillar(null)}
-                    aria-label="Tutup rincian pilar"
-                    className="rounded-full p-1 text-slate-400 hover:bg-white hover:text-slate-700"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </motion.div>
-              )}
-            </AnimatePresence>
           </div>
         </motion.div>
       </section>
