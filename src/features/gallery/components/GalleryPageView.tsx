@@ -194,8 +194,8 @@ export function GalleryPageView({
       </section>
 
       {/* 2. BAR KONTROL */}
-      <section className="mx-auto max-w-7xl px-4 pt-10 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-4 rounded-3xl border-[3px] border-[#0c4a6e] bg-white p-4 shadow-[6px_6px_0px_#0c4a6e] lg:flex-row lg:items-center lg:justify-between">
+      <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 sm:pt-10 lg:px-8">
+        <div className="flex flex-col gap-3.5 rounded-3xl border-[3px] border-[#0c4a6e] bg-white p-3.5 shadow-[5px_5px_0px_#0c4a6e] sm:gap-4 sm:p-4 sm:shadow-[6px_6px_0px_#0c4a6e] lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2.5">
             <motion.button
               type="button"
@@ -209,7 +209,7 @@ export function GalleryPageView({
               className="inline-flex cursor-pointer items-center gap-2 rounded-full border-2 border-[#0c4a6e] bg-[#0284c7] px-4 py-2 text-xs font-black text-white shadow-[3px_3px_0px_#0c4a6e]"
             >
               <Images className="h-3.5 w-3.5 text-brand-mint" />
-              <span>Semua Halaman</span>
+              <span>Semua Dokumentasi</span>
               <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px]">
                 {filteredPhotos.length}
               </span>
@@ -259,8 +259,8 @@ export function GalleryPageView({
         </div>
       </section>
 
-      {/* 3. GRID FOTO */}
-      <section className="mx-auto max-w-7xl px-4 pt-10 sm:px-6 lg:px-8">
+      {/* 3. GRID FOTO (2 KOLOM KE BAWAH DI HP, 3 KOLOM DI DESKTOP) */}
+      <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 sm:pt-10 lg:px-8">
         {filteredPhotos.length === 0 ? (
           <div className="mx-auto max-w-lg rounded-3xl border-[3px] border-[#0c4a6e] bg-white p-8 text-center shadow-[6px_6px_0px_#0c4a6e]">
             <p className="text-lg font-black text-[#0c4a6e]">
@@ -293,31 +293,32 @@ export function GalleryPageView({
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 lg:gap-6">
             {filteredPhotos.map((photo, idx) => {
               const photoUrl = photo.imageUrl?.trim() ?? "";
               const showPhoto = Boolean(photoUrl && !failedImages[photo.id]);
+              const cleanTitle = photo.title?.trim() || "Dokumentasi Kegiatan";
 
               return (
                 <motion.button
                   key={photo.id}
                   type="button"
-                  initial={{ opacity: 0, y: 20 }}
+                  initial={{ opacity: 0.01, y: 12 }}
                   whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.15 }}
-                  transition={{ duration: 0.4, delay: (idx % 3) * 0.06 }}
-                  whileHover={{ y: -6, scale: 1.02 }}
+                  viewport={{ once: true, amount: 0.05 }}
+                  transition={{ duration: 0.32, delay: (idx % 3) * 0.05 }}
+                  whileHover={{ y: -5, scale: 1.015 }}
                   whileTap={{ scale: 0.97 }}
                   onClick={() => setActiveIndex(idx)}
-                  className="group cursor-pointer overflow-hidden rounded-[28px] border-[3px] border-[#0c4a6e] bg-white text-left shadow-[6px_6px_0px_#0c4a6e]"
+                  className="group flex cursor-pointer flex-col overflow-hidden rounded-2xl border-2 border-[#0c4a6e] bg-white text-left shadow-[4px_4px_0px_#0c4a6e] sm:rounded-[28px] sm:border-[3px] sm:shadow-[6px_6px_0px_#0c4a6e]"
                 >
                   <div
-                    className={`relative flex aspect-[4/3] w-full flex-col justify-between overflow-hidden bg-[#0c4a6e] bg-gradient-to-br p-5 text-white ${photo.gradient}`}
+                    className={`relative flex aspect-[4/3] w-full flex-col justify-between overflow-hidden bg-[#0c4a6e] bg-gradient-to-br p-2.5 text-white sm:p-5 ${photo.gradient}`}
                   >
                     {showPhoto && (
                       <img
                         src={photoUrl}
-                        alt={photo.title}
+                        alt={cleanTitle}
                         loading="lazy"
                         decoding="async"
                         onError={() => markImageFailed(photo.id)}
@@ -335,27 +336,27 @@ export function GalleryPageView({
                     />
 
                     <div className="relative z-10 flex justify-end">
-                      <span className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#0c4a6e] bg-white text-[#0c4a6e] shadow-[2px_2px_0px_#0c4a6e] transition-transform group-hover:scale-110">
-                        <Eye className="h-4 w-4" />
+                      <span className="flex h-7 w-7 items-center justify-center rounded-full border border-[#0c4a6e] bg-white text-[#0c4a6e] shadow-[2px_2px_0px_#0c4a6e] transition-transform group-hover:scale-110 sm:h-9 sm:w-9 sm:border-2">
+                        <Eye className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                       </span>
                     </div>
 
                     <div className="relative z-10">
-                      <p className="text-xs font-bold text-sky-100">
+                      <p className="text-[10px] font-bold text-sky-100 sm:text-xs">
                         {photo.dateLabel}
                       </p>
-                      <h2 className="mt-1 text-lg font-black leading-snug text-white">
-                        {photo.title}
+                      <h2 className="mt-0.5 line-clamp-2 text-xs font-black leading-snug text-white sm:mt-1 sm:text-lg">
+                        {cleanTitle}
                       </h2>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between bg-white px-5 py-3.5 text-xs font-bold text-slate-600">
-                    <span className="inline-flex items-center gap-1.5 truncate">
-                      <MapPin className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                  <div className="flex items-center justify-between gap-1.5 bg-white px-2.5 py-2 text-[10px] font-bold text-slate-600 sm:px-5 sm:py-3.5 sm:text-xs">
+                    <span className="inline-flex min-w-0 items-center gap-1 sm:gap-1.5">
+                      <MapPin className="h-3 w-3 shrink-0 text-emerald-600 sm:h-3.5 sm:w-3.5" />
                       <span className="truncate">{photo.location}</span>
                     </span>
-                    <span className="shrink-0 font-black text-brand-blue">
+                    <span className="hidden shrink-0 font-black text-brand-blue sm:inline">
                       Perbesar →
                     </span>
                   </div>
@@ -389,7 +390,7 @@ export function GalleryPageView({
               className="w-full max-w-2xl overflow-hidden rounded-[32px] border-[3px] border-[#0c4a6e] bg-white shadow-[12px_12px_0px_#0c4a6e]"
             >
               <div
-                className={`relative flex aspect-[16/10] w-full flex-col justify-between overflow-hidden bg-[#0c4a6e] bg-gradient-to-br p-6 text-white ${activePhoto.gradient}`}
+                className={`relative flex aspect-[16/10] w-full flex-col justify-between overflow-hidden bg-[#0c4a6e] bg-gradient-to-br p-5 text-white sm:p-6 ${activePhoto.gradient}`}
               >
                 {activePhotoUrl && (
                   <img
@@ -447,14 +448,14 @@ export function GalleryPageView({
                 <div className="relative z-10">
                   <h3
                     id="gallery-lightbox-title"
-                    className="text-xl font-black leading-snug sm:text-2xl"
+                    className="text-lg font-black leading-snug sm:text-2xl"
                   >
                     {activePhoto.title}
                   </h3>
                 </div>
               </div>
 
-              <div className="space-y-3 p-6">
+              <div className="space-y-3 p-5 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-4 text-xs font-extrabold text-brand-blue-deep">
                     <span className="inline-flex items-center gap-1.5">
