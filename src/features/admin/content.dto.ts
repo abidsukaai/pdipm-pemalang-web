@@ -620,10 +620,6 @@ export function validateBranchesList(raw: unknown): CabangItem[] {
           typeof prRec.address === "string" && prRec.address.trim()
             ? prRec.address.trim()
             : kecamatan || "Kabupaten Pemalang",
-        whatsapp:
-          typeof prRec.whatsapp === "string" && prRec.whatsapp.trim()
-            ? prRec.whatsapp.replace(/[^0-9]/g, "")
-            : undefined,
         catatanSingkat:
           typeof prRec.catatanSingkat === "string" && prRec.catatanSingkat.trim()
             ? prRec.catatanSingkat.trim()
@@ -645,22 +641,6 @@ export function validateBranchesList(raw: unknown): CabangItem[] {
         typeof r.sekretariat === "string" && r.sekretariat.trim()
           ? r.sekretariat.trim()
           : `Gedung Dakwah Muhammadiyah ${kecamatan}`,
-      whatsapp:
-        typeof r.whatsapp === "string" && r.whatsapp.trim()
-          ? r.whatsapp.replace(/[^0-9]/g, "")
-          : "6281234567890",
-      skNumber:
-        typeof r.skNumber === "string" && r.skNumber.trim()
-          ? r.skNumber.trim()
-          : "001-KEP/PD IPM-PML/2026",
-      skPeriod:
-        typeof r.skPeriod === "string" && r.skPeriod.trim()
-          ? r.skPeriod.trim()
-          : "Periode 2026–2028",
-      skFileUrl:
-        typeof r.skFileUrl === "string" && r.skFileUrl.trim()
-          ? r.skFileUrl.trim()
-          : undefined,
       bph: normalizeOfficers(r.bph),
       rantings,
     };

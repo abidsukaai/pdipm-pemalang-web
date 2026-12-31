@@ -6,8 +6,6 @@ import {
   Plus,
   Minus,
   MapPin,
-  FileText,
-  Eye,
   ArrowRight,
   Building2,
   School,
@@ -28,7 +26,6 @@ interface CabangAccordionCardProps {
   onToggle: () => void;
   onSelectRanting: (ranting: RantingItem, parentCabang: CabangItem) => void;
   onSelectOfficer: (officer: OfficerProfile, parentCabang: CabangItem) => void;
-  onPreviewSk: (cabang: CabangItem) => void;
 }
 
 const SPRING = {
@@ -114,7 +111,6 @@ export function CabangAccordionCard({
   onToggle,
   onSelectRanting,
   onSelectOfficer,
-  onPreviewSk,
 }: CabangAccordionCardProps) {
   const ketuaName =
     cabang.bph.find((o) => o.role === "Ketua")?.name || "Ketua PC IPM";
@@ -211,7 +207,7 @@ export function CabangAccordionCard({
       </button>
 
       {/* =========================================================
-          ISI ACCORDION 2-KOLOM (BPH + SEKRETARIAT + LIHAT SK | RANTING)
+          ISI ACCORDION 2-KOLOM (BPH + SEKRETARIAT | RANTING)
          ========================================================= */}
       <AnimatePresence initial={false}>
         {isExpanded && (
@@ -224,7 +220,7 @@ export function CabangAccordionCard({
             className="overflow-hidden border-t-[3px] border-[#0c4a6e]"
           >
             <div className="grid grid-cols-1 gap-8 p-5 sm:p-7 lg:grid-cols-12 lg:gap-8">
-              {/* === KOLOM KIRI (7 KOLOM): BPH, SEKRETARIAT, LIHAT SK === */}
+              {/* === KOLOM KIRI (7 KOLOM): BPH & SEKRETARIAT === */}
               <div className="space-y-6 lg:col-span-7">
                 {/* 1. BADAN PENGURUS HARIAN (KLIK FOTO -> POP-UP PROFIL) */}
                 <div>
@@ -256,37 +252,6 @@ export function CabangAccordionCard({
                   <p className="mt-1 text-sm font-bold text-[#0c4a6e]">
                     {cabang.sekretariat}
                   </p>
-                </div>
-
-                {/* 3. SK KEPENGURUSAN (HANYA TOMBOL LIHAT SK) */}
-                <div>
-                  <h3 className="text-sm font-black uppercase tracking-wider text-[#0c4a6e]">
-                    SK Kepengurusan
-                  </h3>
-                  <div className="mt-2.5 flex flex-col gap-3.5 rounded-2xl border-2 border-sky-200 bg-gradient-to-r from-brand-ice to-brand-mint-light/50 p-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-start gap-2.5">
-                      <FileText className="mt-0.5 h-5 w-5 shrink-0 text-brand-blue" />
-                      <div>
-                        <p className="text-sm font-black text-[#0c4a6e]">
-                          {cabang.skNumber}
-                        </p>
-                        <p className="text-xs font-bold text-slate-600">
-                          {cabang.skPeriod}
-                        </p>
-                      </div>
-                    </div>
-
-                    <motion.button
-                      type="button"
-                      whileHover={{ scale: 1.04 }}
-                      whileTap={{ scale: 0.95 }}
-                      onClick={() => onPreviewSk(cabang)}
-                      className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border-2 border-[#0c4a6e] bg-[#0284c7] px-4 py-2 text-xs font-black text-white shadow-[2px_2px_0px_#0c4a6e]"
-                    >
-                      <Eye className="h-3.5 w-3.5" />
-                      <span>Lihat SK</span>
-                    </motion.button>
-                  </div>
                 </div>
               </div>
 

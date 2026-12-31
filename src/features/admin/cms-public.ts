@@ -75,14 +75,23 @@ function sanitizeBranches(
   branches: CmsStoreData["branches"]
 ): CmsStoreData["branches"] {
   return branches.map((pc) => ({
-    ...pc,
-    skFileUrl: sanitizeAssetUrl(pc.skFileUrl) || undefined,
+    id: pc.id,
+    name: pc.name,
+    kecamatan: pc.kecamatan,
+    sub: pc.sub,
+    status: pc.status,
+    sekretariat: pc.sekretariat,
     bph: pc.bph.map((officer) => ({
       ...officer,
       photoPath: sanitizeAssetUrl(officer.photoPath) || undefined,
     })),
     rantings: pc.rantings.map((pr) => ({
-      ...pr,
+      id: pr.id,
+      name: pr.name,
+      baseType: pr.baseType,
+      period: pr.period,
+      address: pr.address,
+      catatanSingkat: pr.catatanSingkat,
       pengurusUmum: pr.pengurusUmum.map((officer) => ({
         ...officer,
         photoPath: sanitizeAssetUrl(officer.photoPath) || undefined,

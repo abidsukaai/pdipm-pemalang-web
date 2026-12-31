@@ -14,7 +14,6 @@ export interface RantingItem {
   baseType: RantingBaseType;
   period: string;
   address: string;
-  whatsapp?: string;
   pengurusUmum: OfficerProfile[];
   catatanSingkat?: string;
 }
@@ -26,10 +25,6 @@ export interface CabangItem {
   sub: SubRegion;
   status: "Aktif" | "Konsolidasi";
   sekretariat: string;
-  whatsapp: string;
-  skNumber: string;
-  skPeriod: string;
-  skFileUrl?: string;
   bph: OfficerProfile[];
   rantings: RantingItem[];
 }
@@ -51,9 +46,6 @@ export const CABANG_DATA: CabangItem[] = [
     sub: "Sub Tengah",
     status: "Aktif",
     sekretariat: "Gedung Dakwah Muhammadiyah Pemalang Kota, Kab. Pemalang",
-    whatsapp: "6281234567801",
-    skNumber: "001-KEP/B.1-XIII/PD IPM-PML/2025",
-    skPeriod: "Periode 2025–2027",
     bph: [
       {
         role: "Ketua",
@@ -78,7 +70,6 @@ export const CABANG_DATA: CabangItem[] = [
         baseType: "Sekolah",
         period: "Periode 2025–2026",
         address: "Jl. Dr. Cipto Mangunkusumo, Pemalang",
-        whatsapp: "6281234567811",
         catatanSingkat:
           "Aktif dalam program literasi sekolah, kajian rutin Jumat, dan ekstrakurikuler kepemimpinan.",
         pengurusUmum: [
@@ -105,7 +96,6 @@ export const CABANG_DATA: CabangItem[] = [
         baseType: "Sekolah",
         period: "Periode 2025–2026",
         address: "Jl. Dr. Cipto Mangunkusumo No. 8, Pemalang",
-        whatsapp: "6281234567812",
         catatanSingkat:
           "Fokus pada penguatan media kreatif pelajar, kewirausahaan siswa, dan dakwah digital.",
         pengurusUmum: [
@@ -147,9 +137,6 @@ export const CABANG_DATA: CabangItem[] = [
     sub: "Sub Tengah",
     status: "Aktif",
     sekretariat: "Gedung Dakwah Muhammadiyah Kec. Taman, Pemalang",
-    whatsapp: "6281234567802",
-    skNumber: "002-KEP/B.1-XIII/PD IPM-PML/2025",
-    skPeriod: "Periode 2025–2027",
     bph: [
       { role: "Ketua", name: "Hafidz Nur Rahman" },
       { role: "Sekretaris", name: "Annisa Fitriani" },
@@ -201,9 +188,6 @@ export const CABANG_DATA: CabangItem[] = [
     sub: "Sub Timur",
     status: "Aktif",
     sekretariat: "Komplek Perguruan Muhammadiyah Petarukan, Pemalang",
-    whatsapp: "6281234567803",
-    skNumber: "003-KEP/B.1-XIII/PD IPM-PML/2025",
-    skPeriod: "Periode 2025–2027",
     bph: [
       { role: "Ketua", name: "Wildan Al-Ghifari" },
       { role: "Sekretaris", name: "Salsa Nabila Putri" },
@@ -255,9 +239,6 @@ export const CABANG_DATA: CabangItem[] = [
     sub: "Sub Timur",
     status: "Aktif",
     sekretariat: "Gedung Dakwah Muhammadiyah Comal, Kab. Pemalang",
-    whatsapp: "6281234567804",
-    skNumber: "004-KEP/B.1-XIII/PD IPM-PML/2025",
-    skPeriod: "Periode 2025–2027",
     bph: [
       { role: "Ketua", name: "Akbar Syarifuddin" },
       { role: "Sekretaris", name: "Tiara Kusuma Dewi" },
@@ -309,9 +290,6 @@ export const CABANG_DATA: CabangItem[] = [
     sub: "Sub Selatan",
     status: "Aktif",
     sekretariat: "Gedung Dakwah Muhammadiyah Randudongkal, Pemalang",
-    whatsapp: "6281234567805",
-    skNumber: "005-KEP/B.1-XIII/PD IPM-PML/2025",
-    skPeriod: "Periode 2025–2027",
     bph: [
       { role: "Ketua", name: "Galih Pramudya" },
       { role: "Sekretaris", name: "Lutfiana Sari" },
@@ -351,9 +329,6 @@ export const CABANG_DATA: CabangItem[] = [
     sub: "Sub Selatan",
     status: "Aktif",
     sekretariat: "Komplek Perguruan Muhammadiyah Moga, Pemalang",
-    whatsapp: "6281234567806",
-    skNumber: "006-KEP/B.1-XIII/PD IPM-PML/2025",
-    skPeriod: "Periode 2025–2027",
     bph: [
       { role: "Ketua", name: "Zidan Al-Mubarok" },
       { role: "Sekretaris", name: "Rahma Khairunnisa" },
@@ -393,9 +368,6 @@ export const CABANG_DATA: CabangItem[] = [
     sub: "Sub Timur",
     status: "Aktif",
     sekretariat: "Komplek Perguruan Muhammadiyah Ulujami, Pemalang",
-    whatsapp: "6281234567807",
-    skNumber: "007-KEP/B.1-XIII/PD IPM-PML/2025",
-    skPeriod: "Periode 2025–2027",
     bph: [
       { role: "Ketua", name: "Bintang Ramadhan" },
       { role: "Sekretaris", name: "Siti Nurhaliza" },
@@ -435,9 +407,6 @@ export const CABANG_DATA: CabangItem[] = [
     sub: "Sub Selatan",
     status: "Aktif",
     sekretariat: "Gedung Dakwah Muhammadiyah Belik, Pemalang",
-    whatsapp: "6281234567808",
-    skNumber: "008-KEP/B.1-XIII/PD IPM-PML/2025",
-    skPeriod: "Periode 2025–2027",
     bph: [
       { role: "Ketua", name: "Faisal Akbar" },
       { role: "Sekretaris", name: "Aulia Zahra" },

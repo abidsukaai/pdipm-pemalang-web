@@ -12,7 +12,7 @@ export interface SelectedOfficerPreview {
   officer: OfficerProfile;
   organizationName: string;
   levelLabel: "Pimpinan Cabang" | "Pimpinan Ranting";
-  period: string;
+  period?: string;
 }
 
 interface OfficerPreviewModalProps {
@@ -120,10 +120,12 @@ export function OfficerPreviewModal({
                     {selected.organizationName}
                   </span>
                 </div>
-                <div className="flex items-center justify-center gap-1.5 text-slate-600">
-                  <Calendar className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                  <span>{selected.period}</span>
-                </div>
+                {selected.period && (
+                  <div className="flex items-center justify-center gap-1.5 text-slate-600">
+                    <Calendar className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                    <span>{selected.period}</span>
+                  </div>
+                )}
               </div>
             </div>
           </motion.div>

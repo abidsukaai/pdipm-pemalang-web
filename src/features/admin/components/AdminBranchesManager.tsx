@@ -1,6 +1,6 @@
 "use client";
 
-import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Building2,
@@ -16,8 +16,6 @@ import {
   Search,
   ChevronDown,
   ChevronUp,
-  FileText,
-  Upload,
 } from "lucide-react";
 import {
   CabangItem,
@@ -47,10 +45,6 @@ function createEmptyCabang(): CabangItem {
     sub: "Sub Tengah",
     status: "Aktif",
     sekretariat: "Gedung Dakwah Muhammadiyah Kab. Pemalang",
-    whatsapp: "6281234567890",
-    skNumber: "001-KEP/B.1-XIII/PD IPM-PML/2026",
-    skPeriod: "Periode 2026–2028",
-    skFileUrl: "",
     bph: createEmptyOfficers("PC IPM"),
     rantings: [],
   };
@@ -63,7 +57,6 @@ function createEmptyRanting(): RantingItem {
     baseType: "Sekolah",
     period: "Periode 2026–2028",
     address: "Kabupaten Pemalang",
-    whatsapp: "",
     catatanSingkat: "",
     pengurusUmum: createEmptyOfficers("PR IPM"),
   };
@@ -85,8 +78,6 @@ export function AdminBranchesManager() {
   const [pcModalOpen, setPcModalOpen] = useState(false);
   const [editingPcId, setEditingPcId] = useState<string | null>(null);
   const [pcForm, setPcForm] = useState<CabangItem>(createEmptyCabang());
-  const [uploadingSk, setUploadingSk] = useState(false);
-  const skInputRef = useRef<HTMLInputElement>(null);
 
   // Modal PR
   const [prModalTargetPcId, setPrModalTargetPcId] = useState<string | null>(
@@ -164,63 +155,21 @@ export function AdminBranchesManager() {
     setPcModalOpen(true);
   };
 
-  const handleUploadSkPdf = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploadingSk(true);
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("folder", "sk");
-
-      const res = await fetch("/api/admin/upload", {
-        method: "POST",
-        credentials: "include",
-        body: formData,
-      });
-      const body = (await res.json().catch(() => null)) as {
-        url?: string;
-        detail?: string;
-        errors?: { message: string }[];
-      } | null;
-
-      if (!res.ok || !body?.url) {
-        throw new Error(
-          body?.errors?.[0]?.message ||
-            body?.detail ||
-            "Gagal mengunggah file PDF SK."
-        );
-      }
-
-      setPcForm((prev) => ({ ...prev, skFileUrl: body.url }));
-    } catch (err) {
-      setFeedback({
-        type: "error",
-        text: err instanceof Error ? err.message : "Upload SK gagal.",
-      });
-    } finally {
-      setUploadingSk(false);
-      if (skInputRef.current) skInputRef.current.value = "";
-    }
-  };
-
   const handleSavePc = async (e: FormEvent) => {
     e.preventDefault();
     const savedPc: CabangItem = {
-      ...pcForm,
       id: editingPcId || `pc-${Date.now()}`,
       name: pcForm.name.trim(),
       kecamatan: pcForm.kecamatan.trim(),
+      sub: pcForm.sub,
+      status: pcForm.status,
       sekretariat: pcForm.sekretariat.trim(),
-      whatsapp: pcForm.whatsapp.replace(/[^0-9]/g, ""),
-      skNumber: pcForm.skNumber.trim(),
-      skPeriod: pcForm.skPeriod.trim(),
-      skFileUrl: pcForm.skFileUrl?.trim() || undefined,
       bph: pcForm.bph.map((o) => ({
         ...o,
         name: o.name.trim(),
         photoPath: o.photoPath?.trim() || undefined,
       })),
+      rantings: pcForm.rantings,
     };
 
     const nextList = editingPcId
@@ -271,12 +220,11 @@ export function AdminBranchesManager() {
     if (!prModalTargetPcId) return;
 
     const savedPr: RantingItem = {
-      ...prForm,
       id: editingPrId || `pr-${Date.now()}`,
       name: prForm.name.trim(),
+      baseType: prForm.baseType,
       period: prForm.period.trim(),
       address: prForm.address.trim(),
-      whatsapp: prForm.whatsapp?.replace(/[^0-9]/g, "") || undefined,
       catatanSingkat: prForm.catatanSingkat?.trim() || undefined,
       pengurusUmum: prForm.pengurusUmum.map((o) => ({
         ...o,
@@ -328,7 +276,7 @@ export function AdminBranchesManager() {
             Kelola Data PC &amp; PR
           </h1>
           <p className="text-xs font-bold text-slate-600 sm:text-sm">
-            Tambah/ubah PC per Sub, unggah foto BPH &amp; SK PDF, serta kelola Pengurus Umum PR beserta fotonya.
+            Tambah/ubah PC per Sub, unggah foto BPH, serta kelola Pengurus Umum PR beserta fotonya.
           </p>
         </div>
 
@@ -448,7 +396,7 @@ export function AdminBranchesManager() {
                         </span>
                       </div>
                       <p className="mt-0.5 truncate text-xs font-bold text-slate-600">
-                        Ketua: {ketuaName} • SK: {pc.skNumber}
+                        Ketua: {ketuaName} • {pc.kecamatan}
                       </p>
                     </div>
                   </button>
@@ -554,7 +502,7 @@ export function AdminBranchesManager() {
         </div>
       )}
 
-      {/* MODAL TAMBAH / EDIT PC (TERMASUK FOTO BPH & PDF SK) */}
+      {/* MODAL TAMBAH / EDIT PC (TERMASUK FOTO BPH) */}
       <AnimatePresence>
         {pcModalOpen && (
           <motion.div
@@ -618,7 +566,7 @@ export function AdminBranchesManager() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label className="block text-xs font-black uppercase text-[#0c4a6e]">
                       Sub Wilayah
@@ -658,20 +606,6 @@ export function AdminBranchesManager() {
                       <option value="Konsolidasi">Konsolidasi</option>
                     </select>
                   </div>
-                  <div>
-                    <label className="block text-xs font-black uppercase text-[#0c4a6e]">
-                      WhatsApp (628...)
-                    </label>
-                    <input
-                      type="text"
-                      value={pcForm.whatsapp}
-                      onChange={(e) =>
-                        setPcForm({ ...pcForm, whatsapp: e.target.value })
-                      }
-                      placeholder="6281234567890"
-                      className="mt-1.5 w-full rounded-2xl border-2 border-sky-200 bg-brand-ice/60 px-3 py-2 text-sm font-bold text-[#0c4a6e]"
-                    />
-                  </div>
                 </div>
 
                 <div>
@@ -686,59 +620,6 @@ export function AdminBranchesManager() {
                     }
                     className="mt-1.5 w-full rounded-2xl border-2 border-sky-200 bg-brand-ice/60 px-4 py-2 text-sm font-bold text-[#0c4a6e]"
                   />
-                </div>
-
-                {/* SK Kepengurusan + Upload PDF */}
-                <div className="space-y-3 rounded-2xl border-2 border-sky-200 bg-brand-ice/50 p-4">
-                  <p className="flex items-center gap-1.5 text-xs font-black uppercase text-[#0c4a6e]">
-                    <FileText className="h-4 w-4 text-brand-blue" />
-                    <span>SK Kepengurusan (Hanya Lihat di Publik)</span>
-                  </p>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <input
-                      type="text"
-                      value={pcForm.skNumber}
-                      onChange={(e) =>
-                        setPcForm({ ...pcForm, skNumber: e.target.value })
-                      }
-                      placeholder="Nomor SK"
-                      className="w-full rounded-xl border border-sky-200 bg-white px-3 py-2 text-xs font-bold text-[#0c4a6e]"
-                    />
-                    <input
-                      type="text"
-                      value={pcForm.skPeriod}
-                      onChange={(e) =>
-                        setPcForm({ ...pcForm, skPeriod: e.target.value })
-                      }
-                      placeholder="Periode 2026–2028"
-                      className="w-full rounded-xl border border-sky-200 bg-white px-3 py-2 text-xs font-bold text-[#0c4a6e]"
-                    />
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <input
-                      ref={skInputRef}
-                      type="file"
-                      accept="application/pdf"
-                      onChange={handleUploadSkPdf}
-                      className="hidden"
-                    />
-                    <button
-                      type="button"
-                      disabled={uploadingSk}
-                      onClick={() => skInputRef.current?.click()}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border-2 border-[#0c4a6e] bg-brand-mint px-3.5 py-1.5 text-xs font-black text-[#0c4a6e]"
-                    >
-                      {uploadingSk ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Upload className="h-3.5 w-3.5" />
-                      )}
-                      <span>Unggah PDF SK</span>
-                    </button>
-                    <span className="truncate text-[11px] font-bold text-slate-600">
-                      {pcForm.skFileUrl || "Belum ada file PDF SK"}
-                    </span>
-                  </div>
                 </div>
 
                 {/* BPH PC: Ketua, Sekretaris, Bendahara + Upload Foto */}
@@ -851,7 +732,7 @@ export function AdminBranchesManager() {
                   />
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label className="block text-xs font-black uppercase text-[#0c4a6e]">
                       Jenis Ranting
@@ -880,20 +761,6 @@ export function AdminBranchesManager() {
                       onChange={(e) =>
                         setPrForm({ ...prForm, period: e.target.value })
                       }
-                      className="mt-1.5 w-full rounded-2xl border-2 border-sky-200 bg-brand-ice/60 px-3 py-2 text-sm font-bold text-[#0c4a6e]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-black uppercase text-[#0c4a6e]">
-                      WhatsApp (Opsional)
-                    </label>
-                    <input
-                      type="text"
-                      value={prForm.whatsapp || ""}
-                      onChange={(e) =>
-                        setPrForm({ ...prForm, whatsapp: e.target.value })
-                      }
-                      placeholder="628..."
                       className="mt-1.5 w-full rounded-2xl border-2 border-sky-200 bg-brand-ice/60 px-3 py-2 text-sm font-bold text-[#0c4a6e]"
                     />
                   </div>

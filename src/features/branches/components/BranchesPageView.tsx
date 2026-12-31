@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   Search,
   Building,
@@ -10,7 +10,6 @@ import {
   Sparkles,
   X,
   ArrowRight,
-  FileText,
   Layers,
 } from "lucide-react";
 import {
@@ -65,9 +64,6 @@ export function BranchesPageView({
   } | null>(null);
   const [selectedOfficer, setSelectedOfficer] =
     useState<SelectedOfficerPreview | null>(null);
-  const [previewSkCabang, setPreviewSkCabang] = useState<CabangItem | null>(
-    null
-  );
 
   const totalAllRantings = useMemo(
     () => initialCabangList.reduce((sum, pc) => sum + pc.rantings.length, 0),
@@ -182,7 +178,7 @@ export function BranchesPageView({
               </h1>
 
               <p className="text-sm font-semibold leading-relaxed text-sky-50 sm:text-base">
-                Klik kolom Pimpinan Cabang (PC) untuk membuka struktur BPH dan SK Kepengurusan, lalu klik foto pengurus atau Pimpinan Ranting (PR) untuk melihat profil lengkapnya.
+                Klik kolom Pimpinan Cabang (PC) untuk membuka struktur BPH dan sekretariat, lalu klik foto pengurus atau Pimpinan Ranting (PR) untuk melihat profil lengkapnya.
               </p>
             </motion.div>
 
@@ -471,10 +467,8 @@ export function BranchesPageView({
                     officer,
                     organizationName: parentCabang.name,
                     levelLabel: "Pimpinan Cabang",
-                    period: parentCabang.skPeriod,
                   })
                 }
-                onPreviewSk={(pc) => setPreviewSkCabang(pc)}
               />
             ))}
           </div>
@@ -556,76 +550,6 @@ export function BranchesPageView({
         selected={selectedOfficer}
         onClose={() => setSelectedOfficer(null)}
       />
-
-      {/* MODAL LIHAT SK KEPENGURUSAN (VIEW-ONLY TANPA TOMBOL UNDUH) */}
-      <AnimatePresence>
-        {previewSkCabang && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setPreviewSkCabang(null)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs"
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9, y: 16 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.92, y: 10 }}
-              transition={SPRING}
-              onClick={(e) => e.stopPropagation()}
-              className={`overflow-hidden rounded-[28px] border-[3px] border-[#0c4a6e] bg-white shadow-[10px_10px_0px_#0c4a6e] ${
-                previewSkCabang.skFileUrl
-                  ? "w-full max-w-3xl"
-                  : "w-full max-w-md"
-              }`}
-            >
-              <div className="flex items-start justify-between gap-3 bg-[#0369a1] p-5 text-white">
-                <div>
-                  <span className="text-[11px] font-black uppercase tracking-wider text-brand-mint">
-                    Dokumen Legalitas Cabang (Hanya Lihat)
-                  </span>
-                  <h3 className="mt-1 text-lg font-black">
-                    SK {previewSkCabang.name}
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setPreviewSkCabang(null)}
-                  aria-label="Tutup pratinjau SK"
-                  className="cursor-pointer rounded-full bg-white/15 p-1.5 text-white hover:bg-white/30"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-              <div className="space-y-4 p-6">
-                <div className="flex items-start gap-3 rounded-2xl border-2 border-sky-100 bg-brand-ice p-4">
-                  <FileText className="mt-0.5 h-6 w-6 shrink-0 text-brand-blue" />
-                  <div>
-                    <p className="text-sm font-black text-[#0c4a6e]">
-                      {previewSkCabang.skNumber}
-                    </p>
-                    <p className="mt-0.5 text-xs font-bold text-slate-600">
-                      Masa Bakti: {previewSkCabang.skPeriod}
-                    </p>
-                  </div>
-                </div>
-
-                {previewSkCabang.skFileUrl ? (
-                  <iframe
-                    src={`${previewSkCabang.skFileUrl}#toolbar=0&navpanes=0`}
-                    title={`Pratinjau SK ${previewSkCabang.name}`}
-                    className="h-[62vh] w-full rounded-2xl border-2 border-[#0c4a6e] bg-slate-100"
-                  />
-                ) : (
-                  <p className="text-xs font-semibold leading-relaxed text-slate-600">
-                    File PDF Surat Keputusan (SK) belum diunggah. Admin Daerah dapat mengunggah dokumen PDF melalui menu Data PC &amp; PR di Dashboard Admin.
-                  </p>
-                )}
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }
