@@ -64,6 +64,7 @@ function createEmptyRanting(): RantingItem {
 
 export function AdminBranchesManager() {
   const [branches, setBranches] = useState<CabangItem[]>([]);
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -90,10 +91,12 @@ export function AdminBranchesManager() {
     const load = async () => {
       setIsLoading(true);
       try {
-        const res = await apiClient.get<{ data: CabangItem[] }>(
-          "/api/admin/content/branches"
-        );
+        const res = await apiClient.get<{
+          data: CabangItem[];
+          updatedAt?: string;
+        }>("/api/admin/content/branches");
         setBranches(res.data);
+        setLastUpdatedAt(res.updatedAt ?? null);
         if (res.data[0]) setExpandedPcId(res.data[0].id);
       } catch (err) {
         setFeedback({ type: "error", text: getErrorMessage(err) });
@@ -124,15 +127,37 @@ export function AdminBranchesManager() {
     setIsSaving(true);
     setFeedback(null);
     try {
-      const res = await apiClient.put<{ data: CabangItem[] }>(
-        "/api/admin/content/branches",
-        { data: nextList }
-      );
+      const res = await apiClient.put<{
+        data: CabangItem[];
+        updatedAt?: string;
+      }>("/api/admin/content/branches", {
+        data: nextList,
+        ...(lastUpdatedAt ? { expectedUpdatedAt: lastUpdatedAt } : {}),
+      });
       setBranches(res.data);
+      if (res.updatedAt) setLastUpdatedAt(res.updatedAt);
       setFeedback({ type: "success", text: successMsg });
       return true;
     } catch (err) {
-      setFeedback({ type: "error", text: getErrorMessage(err) });
+      const message = getErrorMessage(err);
+      if (message.includes("baru saja diubah")) {
+        try {
+          const fresh = await apiClient.get<{
+            data: CabangItem[];
+            updatedAt?: string;
+          }>("/api/admin/content/branches");
+          setBranches(fresh.data);
+          setLastUpdatedAt(fresh.updatedAt ?? null);
+          setFeedback({
+            type: "error",
+            text: "Data PC & PR baru saja diubah pengurus lain. Daftar sudah otomatis disegarkan—periksa kembali lalu klik Simpan ulang.",
+          });
+          return false;
+        } catch {
+          // fallback ke pesan asli
+        }
+      }
+      setFeedback({ type: "error", text: message });
       return false;
     } finally {
       setIsSaving(false);

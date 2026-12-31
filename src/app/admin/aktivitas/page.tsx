@@ -1,5 +1,5 @@
-import { AdminLoginActivityView } from "@/features/admin/components/AdminLoginActivityView";
+import { AdminActivityHub } from "@/features/admin/components/AdminActivityHub";
 
 export default function AdminAktivitasPage() {
-  return <AdminLoginActivityView />;
+  return <AdminActivityHub />;
 }

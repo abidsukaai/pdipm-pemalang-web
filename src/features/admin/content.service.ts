@@ -10,6 +10,8 @@ import {
 import {
   ContentRepository,
   contentRepository,
+  SectionWithMeta,
+  UpdatedSectionResult,
 } from "@/features/admin/content.repository";
 import { validateLibraryList } from "@/features/library/library.dto";
 import { ValidationError } from "@/shared/lib/errors";
@@ -21,7 +23,17 @@ export class ContentService {
     return this.repo.getSection(section);
   }
 
-  async saveSection(section: CmsSection, rawPayload: unknown): Promise<unknown> {
+  async getSectionWithMeta<K extends CmsSection>(
+    section: K
+  ): Promise<SectionWithMeta<K>> {
+    return this.repo.getSectionWithMeta(section);
+  }
+
+  async saveSectionWithMeta(
+    section: CmsSection,
+    rawPayload: unknown,
+    expectedUpdatedAt?: string
+  ): Promise<UpdatedSectionResult<CmsSection>> {
     switch (section) {
       case "news": {
         const validated = validateNewsList(rawPayload);
@@ -33,27 +45,47 @@ export class ContentService {
           }
           return { ...item, featured: false };
         });
-        return this.repo.updateSection("news", normalized);
+        return this.repo.updateSectionWithMeta(
+          "news",
+          normalized,
+          expectedUpdatedAt
+        );
       }
 
       case "events": {
         const validated = validateEventsList(rawPayload);
-        return this.repo.updateSection("events", validated);
+        return this.repo.updateSectionWithMeta(
+          "events",
+          validated,
+          expectedUpdatedAt
+        );
       }
 
       case "gallery": {
         const validated = validateGallerySection(rawPayload);
-        return this.repo.updateSection("gallery", validated);
+        return this.repo.updateSectionWithMeta(
+          "gallery",
+          validated,
+          expectedUpdatedAt
+        );
       }
 
       case "structure": {
         const validated = validateStructureSection(rawPayload);
-        return this.repo.updateSection("structure", validated);
+        return this.repo.updateSectionWithMeta(
+          "structure",
+          validated,
+          expectedUpdatedAt
+        );
       }
 
       case "branches": {
         const validated = validateBranchesList(rawPayload);
-        return this.repo.updateSection("branches", validated);
+        return this.repo.updateSectionWithMeta(
+          "branches",
+          validated,
+          expectedUpdatedAt
+        );
       }
 
       case "profile": {
@@ -65,17 +97,27 @@ export class ContentService {
             },
           ]);
         }
-        return this.repo.updateSection(
+        return this.repo.updateSectionWithMeta(
           "profile",
-          rawPayload as CmsStoreData["profile"]
+          rawPayload as CmsStoreData["profile"],
+          expectedUpdatedAt
         );
       }
 
       case "library": {
         const validated = validateLibraryList(rawPayload);
-        return this.repo.updateSection("library", validated);
+        return this.repo.updateSectionWithMeta(
+          "library",
+          validated,
+          expectedUpdatedAt
+        );
       }
     }
+  }
+
+  async saveSection(section: CmsSection, rawPayload: unknown): Promise<unknown> {
+    const result = await this.saveSectionWithMeta(section, rawPayload);
+    return result.data;
   }
 }
 

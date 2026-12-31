@@ -32,14 +32,14 @@ interface AdminShellProps {
 }
 
 export const ADMIN_NAV_ITEMS = [
-  {
-    label: "Ringkasan",
-    shortLabel: "Beranda",
-    pageTitle: "Ringkasan Dashboard",
-    pageSubtitle: "Pantau seluruh konten live PD IPM Pemalang",
-    href: "/admin",
-    icon: LayoutDashboard,
-    badge: null,
+   {
+    label: "Aktivitas & Audit",
+    shortLabel: "Audit",
+    pageTitle: "Aktivitas & Audit Sistem",
+    pageSubtitle: "Pantau riwayat login akun dan jejak perubahan konten multi-bidang",
+    href: "/admin/aktivitas",
+    icon: Activity,
+    badge: "Log",
   },
   {
     label: "Berita & Opini",

@@ -15,11 +15,12 @@ import {
 import { CABANG_DATA } from "@/features/branches/data/branches-mock";
 import { ORGANIZATION_PROFILE } from "@/features/profile/data/organization-mock";
 import { LIBRARY_ITEMS } from "@/features/library/data/library-mock";
+import { AppError } from "@/shared/lib/errors";
 import { prisma } from "@/shared/lib/prisma";
 
 const LEGACY_STORE_PATH = path.join(process.cwd(), "data", "cms-store.json");
 
-const SECTION_KEYS: Record<CmsSection, string> = {
+export const SECTION_KEYS: Record<CmsSection, string> = {
   news: "cms_news",
   events: "cms_events",
   gallery: "cms_gallery",
@@ -91,11 +92,6 @@ function normalizeProfile(raw: unknown): CmsStoreData["profile"] {
   };
 }
 
-/**
- * Fallback 1x: jika di lokal masih ada data/cms-store.json, pakai isinya sebagai
- * data awal saat pertama kali memigrasikan section ke PostgreSQL Supabase.
- * Di Vercel (jika file tidak ada), otomatis langsung memakai mock bawaan.
- */
 async function readLegacyOrDefaultSeed(): Promise<CmsStoreData> {
   const defaults = createDefaultSeed();
   try {
@@ -110,6 +106,17 @@ async function readLegacyOrDefaultSeed(): Promise<CmsStoreData> {
   } catch {
     return defaults;
   }
+}
+
+export interface SectionWithMeta<K extends CmsSection> {
+  data: CmsStoreData[K];
+  updatedAt: string;
+}
+
+export interface UpdatedSectionResult<K extends CmsSection> {
+  data: CmsStoreData[K];
+  previousData: CmsStoreData[K] | null;
+  updatedAt: string;
 }
 
 export class ContentRepository {
@@ -166,15 +173,21 @@ export class ContentRepository {
     };
   }
 
-  async getSection<K extends CmsSection>(section: K): Promise<CmsStoreData[K]> {
+  async getSectionWithMeta<K extends CmsSection>(
+    section: K
+  ): Promise<SectionWithMeta<K>> {
     const key = SECTION_KEYS[section];
     const existing = await prisma.cmsSnapshot.findUnique({ where: { key } });
 
     if (existing) {
-      if (section === "profile") {
-        return normalizeProfile(existing.payload) as CmsStoreData[K];
-      }
-      return existing.payload as unknown as CmsStoreData[K];
+      const data =
+        section === "profile"
+          ? (normalizeProfile(existing.payload) as CmsStoreData[K])
+          : (existing.payload as unknown as CmsStoreData[K]);
+      return {
+        data,
+        updatedAt: existing.updatedAt.toISOString(),
+      };
     }
 
     const seed = await readLegacyOrDefaultSeed();
@@ -187,17 +200,49 @@ export class ContentRepository {
       },
     });
 
-    if (section === "profile") {
-      return normalizeProfile(saved.payload) as CmsStoreData[K];
-    }
-    return saved.payload as unknown as CmsStoreData[K];
+    const data =
+      section === "profile"
+        ? (normalizeProfile(saved.payload) as CmsStoreData[K])
+        : (saved.payload as unknown as CmsStoreData[K]);
+    return {
+      data,
+      updatedAt: saved.updatedAt.toISOString(),
+    };
   }
 
-  async updateSection<K extends CmsSection>(
+  async getSection<K extends CmsSection>(section: K): Promise<CmsStoreData[K]> {
+    const result = await this.getSectionWithMeta(section);
+    return result.data;
+  }
+
+  async updateSectionWithMeta<K extends CmsSection>(
     section: K,
-    payload: CmsStoreData[K]
-  ): Promise<CmsStoreData[K]> {
+    payload: CmsStoreData[K],
+    expectedUpdatedAt?: string
+  ): Promise<UpdatedSectionResult<K>> {
     const key = SECTION_KEYS[section];
+    const existing = await prisma.cmsSnapshot.findUnique({ where: { key } });
+
+    // Proteksi bentrok edit bersamaan (optimistic concurrency)
+    if (
+      expectedUpdatedAt &&
+      existing &&
+      existing.updatedAt.toISOString() !== expectedUpdatedAt
+    ) {
+      throw new AppError(
+        "Data pada modul ini baru saja diubah oleh pengurus lain. Muat ulang data terbaru terlebih dahulu agar perubahan tidak saling menimpa.",
+        "CONTENT_CONFLICT",
+        409,
+        true
+      );
+    }
+
+    const previousData = existing
+      ? section === "profile"
+        ? (normalizeProfile(existing.payload) as CmsStoreData[K])
+        : (existing.payload as unknown as CmsStoreData[K])
+      : null;
+
     const valueToStore =
       section === "profile" ? normalizeProfile(payload) : payload;
 
@@ -212,10 +257,24 @@ export class ContentRepository {
       },
     });
 
-    if (section === "profile") {
-      return normalizeProfile(saved.payload) as CmsStoreData[K];
-    }
-    return saved.payload as unknown as CmsStoreData[K];
+    const data =
+      section === "profile"
+        ? (normalizeProfile(saved.payload) as CmsStoreData[K])
+        : (saved.payload as unknown as CmsStoreData[K]);
+
+    return {
+      data,
+      previousData,
+      updatedAt: saved.updatedAt.toISOString(),
+    };
+  }
+
+  async updateSection<K extends CmsSection>(
+    section: K,
+    payload: CmsStoreData[K]
+  ): Promise<CmsStoreData[K]> {
+    const result = await this.updateSectionWithMeta(section, payload);
+    return result.data;
   }
 }
 

@@ -73,6 +73,7 @@ const EMPTY_FORM: NewsFormState = {
 
 export function AdminNewsManager() {
   const [articles, setArticles] = useState<NewsArticleItem[]>([]);
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -89,10 +90,12 @@ export function AdminNewsManager() {
     const load = async () => {
       setIsLoading(true);
       try {
-        const res = await apiClient.get<{ data: NewsArticleItem[] }>(
-          "/api/admin/content/news"
-        );
+        const res = await apiClient.get<{
+          data: NewsArticleItem[];
+          updatedAt?: string;
+        }>("/api/admin/content/news");
         setArticles(res.data);
+        setLastUpdatedAt(res.updatedAt ?? null);
       } catch (err) {
         setFeedback({ type: "error", text: getErrorMessage(err) });
       } finally {
@@ -109,15 +112,37 @@ export function AdminNewsManager() {
     setIsSaving(true);
     setFeedback(null);
     try {
-      const res = await apiClient.put<{ data: NewsArticleItem[] }>(
-        "/api/admin/content/news",
-        { data: nextList }
-      );
+      const res = await apiClient.put<{
+        data: NewsArticleItem[];
+        updatedAt?: string;
+      }>("/api/admin/content/news", {
+        data: nextList,
+        ...(lastUpdatedAt ? { expectedUpdatedAt: lastUpdatedAt } : {}),
+      });
       setArticles(res.data);
+      if (res.updatedAt) setLastUpdatedAt(res.updatedAt);
       setFeedback({ type: "success", text: successMsg });
       return true;
     } catch (err) {
-      setFeedback({ type: "error", text: getErrorMessage(err) });
+      const message = getErrorMessage(err);
+      if (message.includes("baru saja diubah")) {
+        try {
+          const fresh = await apiClient.get<{
+            data: NewsArticleItem[];
+            updatedAt?: string;
+          }>("/api/admin/content/news");
+          setArticles(fresh.data);
+          setLastUpdatedAt(fresh.updatedAt ?? null);
+          setFeedback({
+            type: "error",
+            text: "Daftar Berita baru saja diubah pengurus lain. Data sudah otomatis disegarkan—periksa kembali lalu klik Simpan ulang.",
+          });
+          return false;
+        } catch {
+          // fallback ke pesan asli
+        }
+      }
+      setFeedback({ type: "error", text: message });
       return false;
     } finally {
       setIsSaving(false);

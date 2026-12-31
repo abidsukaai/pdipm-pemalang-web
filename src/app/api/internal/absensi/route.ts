@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { requireSessionUser } from "@/features/auth/session";
+import { contentAuditService } from "@/features/admin/content-audit.service";
 import { meetingAttendanceService } from "@/features/meetings/meeting-attendance.service";
 import { assertSameOrigin, handleRouteError } from "@/shared/lib/api-response";
 import { ForbiddenError } from "@/shared/lib/errors";
@@ -24,7 +25,10 @@ export async function GET() {
       meetingAttendanceService.getStructureRoster(),
     ]);
 
-    return NextResponse.json({ data: sessions, roster });
+    return NextResponse.json(
+      { data: sessions, roster },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch (error) {
     return handleRouteError(error, requestId);
   }
@@ -47,10 +51,22 @@ export async function PUT(request: Request) {
       data?: unknown;
     } | null;
 
+    const previousSessions = await meetingAttendanceService.listSessions();
     const saved = await meetingAttendanceService.saveSessions(
       body?.data,
       user.name
     );
+
+    await contentAuditService.record({
+      module: "absensi",
+      previousData: previousSessions,
+      nextData: saved,
+      actor: {
+        id: user.id,
+        name: user.name,
+        role: user.role,
+      },
+    });
 
     revalidatePath("/admin/absensi");
     revalidatePath("/admin");

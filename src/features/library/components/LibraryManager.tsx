@@ -1,6 +1,13 @@
 "use client";
 
-import { ChangeEvent, FormEvent, useMemo, useRef, useState } from "react";
+import {
+  ChangeEvent,
+  FormEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   AlertCircle,
   BookMarked,
@@ -191,6 +198,7 @@ export function LibraryManager({
   onItemsChange,
 }: LibraryManagerProps) {
   const [items, setItems] = useState<LibraryItem[]>(initialItems);
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<string | null>(null);
   const [filterCategory, setFilterCategory] = useState<"ALL" | LibraryCategory>(
     "ALL"
   );
@@ -209,6 +217,29 @@ export function LibraryManager({
   } | null>(null);
 
   const pdfInputRef = useRef<HTMLInputElement>(null);
+
+  // Sinkronkan versi terbaru (updatedAt) di latar belakang untuk proteksi bentrok edit
+  useEffect(() => {
+    let active = true;
+    fetch("/api/admin/content/library", { credentials: "include" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body: { data?: LibraryItem[]; updatedAt?: string } | null) => {
+        if (!active || !body) return;
+        if (Array.isArray(body.data)) {
+          setItems(body.data);
+          onItemsChange?.(body.data);
+        }
+        if (body.updatedAt) {
+          setLastUpdatedAt(body.updatedAt);
+        }
+      })
+      .catch(() => {
+        // tetap gunakan initialItems dari server
+      });
+    return () => {
+      active = false;
+    };
+  }, [onItemsChange]);
 
   const countsByCategory = useMemo(() => {
     const map: Record<LibraryCategory, number> = {
@@ -252,19 +283,47 @@ export function LibraryManager({
     setFeedback(null);
 
     try {
-      const res = await fetch("/api/library", {
+      const res = await fetch("/api/admin/content/library", {
         method: "PUT",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ data: nextItems }),
+        body: JSON.stringify({
+          data: nextItems,
+          ...(lastUpdatedAt ? { expectedUpdatedAt: lastUpdatedAt } : {}),
+        }),
       });
 
       const body = (await res.json().catch(() => null)) as {
         data?: LibraryItem[];
+        updatedAt?: string;
         message?: string;
         detail?: string;
         errors?: { message: string }[];
       } | null;
+
+      if (res.status === 409) {
+        const freshRes = await fetch("/api/admin/content/library", {
+          credentials: "include",
+        }).catch(() => null);
+        const freshBody = freshRes
+          ? ((await freshRes.json().catch(() => null)) as {
+              data?: LibraryItem[];
+              updatedAt?: string;
+            } | null)
+          : null;
+
+        if (freshBody && Array.isArray(freshBody.data)) {
+          setItems(freshBody.data);
+          onItemsChange?.(freshBody.data);
+          setLastUpdatedAt(freshBody.updatedAt ?? null);
+        }
+
+        const conflictMsg =
+          "Koleksi Perpustakaan baru saja diubah pengurus lain. Data sudah otomatis disegarkan—periksa kembali lalu klik Simpan ulang.";
+        setFormError(conflictMsg);
+        setFeedback({ type: "error", text: conflictMsg });
+        return false;
+      }
 
       if (!res.ok) {
         const errMsg =
@@ -276,6 +335,7 @@ export function LibraryManager({
 
       const savedItems = Array.isArray(body?.data) ? body.data : nextItems;
       setItems(savedItems);
+      if (body?.updatedAt) setLastUpdatedAt(body.updatedAt);
       onItemsChange?.(savedItems);
       setFeedback({
         type: "success",
@@ -325,7 +385,6 @@ export function LibraryManager({
       const hasExistingPdf = Boolean(prev.pdfUrl.trim() || prev.driveUrl.trim());
       const hasExistingText = Boolean(prev.contentText.trim());
 
-      // Otomatis pindah mode hanya jika user belum mengisi konten di mode saat ini
       const nextMode =
         !hasExistingPdf && !hasExistingText ? nextDefaultMode : prev.contentMode;
 
@@ -468,9 +527,10 @@ export function LibraryManager({
       return;
     }
 
+    const isEditing = editingIndex !== null;
     const payloadItem: LibraryItem = {
       id: form.id || `lib-${Date.now()}`,
-      slug: editingIndex !== null ? form.slug || "" : "",
+      slug: isEditing ? form.slug || "" : "",
       title: trimmedTitle,
       category: form.category,
       contentMode: form.contentMode,
@@ -487,14 +547,15 @@ export function LibraryManager({
       featured: form.featured,
     };
 
-    const nextItems =
-      editingIndex !== null
-        ? items.map((item, idx) => (idx === editingIndex ? payloadItem : item))
-        : [payloadItem, ...items];
+    const nextItems = isEditing
+      ? items.some((item) => item.id === payloadItem.id)
+        ? items.map((item) => (item.id === payloadItem.id ? payloadItem : item))
+        : [payloadItem, ...items]
+      : [payloadItem, ...items];
 
     const ok = await persistLibrary(
       nextItems,
-      editingIndex !== null
+      isEditing
         ? "Koleksi Perpustakaan berhasil diperbarui."
         : "Koleksi baru berhasil ditambahkan ke Perpustakaan."
     );
@@ -515,7 +576,7 @@ export function LibraryManager({
       return;
     }
 
-    const nextItems = items.filter((_, idx) => idx !== originalIndex);
+    const nextItems = items.filter((item) => item.id !== target.id);
     await persistLibrary(nextItems, "Koleksi berhasil dihapus.");
   };
 

@@ -4,6 +4,8 @@ import { NextResponse } from "next/server";
 import { requireSessionUser } from "@/features/auth/session";
 import { assertValidSection, CmsSection } from "@/features/admin/content.dto";
 import { contentService } from "@/features/admin/content.service";
+import { contentAuditService } from "@/features/admin/content-audit.service";
+import { storageCleanupService } from "@/features/admin/storage-cleanup.service";
 import { assertSameOrigin, handleRouteError } from "@/shared/lib/api-response";
 import { ForbiddenError } from "@/shared/lib/errors";
 import { logger } from "@/shared/lib/logger";
@@ -39,8 +41,11 @@ export async function GET(
       );
     }
 
-    const data = await contentService.getSection(section);
-    return NextResponse.json({ section, data });
+    const { data, updatedAt } = await contentService.getSectionWithMeta(section);
+    return NextResponse.json(
+      { section, data, updatedAt },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch (error) {
     return handleRouteError(error, requestId);
   }
@@ -67,9 +72,41 @@ export async function PUT(
 
     const body = (await request.json().catch(() => null)) as {
       data?: unknown;
+      expectedUpdatedAt?: string;
     } | null;
 
-    const saved = await contentService.saveSection(section, body?.data);
+    const expectedUpdatedAt =
+      typeof body?.expectedUpdatedAt === "string" &&
+      body.expectedUpdatedAt.trim()
+        ? body.expectedUpdatedAt.trim()
+        : undefined;
+
+    const { data: saved, previousData, updatedAt } =
+      await contentService.saveSectionWithMeta(
+        section,
+        body?.data,
+        expectedUpdatedAt
+      );
+
+    // Bersihkan gambar lama di Supabase Storage yang sudah tidak terpakai (fail-safe)
+    const deletedPaths = await storageCleanupService.cleanupRemovedMedia(
+      section,
+      previousData,
+      saved
+    );
+
+    // Catat ke Audit Log Perubahan Konten (fail-safe)
+    await contentAuditService.record({
+      module: section,
+      previousData,
+      nextData: saved,
+      actor: {
+        id: user.id,
+        name: user.name,
+        role: user.role,
+      },
+      cleanedFilesCount: deletedPaths.length,
+    });
 
     // Segarkan cache rute publik terkait, Admin Utama, dan Portal Bidang
     for (const target of SECTION_PUBLIC_PATHS[section]) {
@@ -87,12 +124,15 @@ export async function PUT(
       userId: user.id,
       role: user.role,
       section,
+      cleanedMediaCount: deletedPaths.length,
       duration_ms: Date.now() - startTime,
     });
 
     return NextResponse.json({
       section,
       data: saved,
+      updatedAt,
+      cleanedMediaCount: deletedPaths.length,
       message: "Perubahan berhasil disimpan ke database.",
     });
   } catch (error) {

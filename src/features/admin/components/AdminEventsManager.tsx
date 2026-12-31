@@ -78,6 +78,7 @@ const EMPTY_FORM: EventFormState = {
 
 export function AdminEventsManager() {
   const [events, setEvents] = useState<EventItem[]>([]);
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -95,10 +96,12 @@ export function AdminEventsManager() {
     const load = async () => {
       setIsLoading(true);
       try {
-        const res = await apiClient.get<{ data: EventItem[] }>(
-          "/api/admin/content/events"
-        );
+        const res = await apiClient.get<{
+          data: EventItem[];
+          updatedAt?: string;
+        }>("/api/admin/content/events");
         setEvents(res.data);
+        setLastUpdatedAt(res.updatedAt ?? null);
       } catch (err) {
         setFeedback({ type: "error", text: getErrorMessage(err) });
       } finally {
@@ -126,15 +129,37 @@ export function AdminEventsManager() {
     setIsSaving(true);
     setFeedback(null);
     try {
-      const res = await apiClient.put<{ data: EventItem[] }>(
-        "/api/admin/content/events",
-        { data: nextList }
-      );
+      const res = await apiClient.put<{
+        data: EventItem[];
+        updatedAt?: string;
+      }>("/api/admin/content/events", {
+        data: nextList,
+        ...(lastUpdatedAt ? { expectedUpdatedAt: lastUpdatedAt } : {}),
+      });
       setEvents(res.data);
+      if (res.updatedAt) setLastUpdatedAt(res.updatedAt);
       setFeedback({ type: "success", text: successMsg });
       return true;
     } catch (err) {
-      setFeedback({ type: "error", text: getErrorMessage(err) });
+      const message = getErrorMessage(err);
+      if (message.includes("baru saja diubah")) {
+        try {
+          const fresh = await apiClient.get<{
+            data: EventItem[];
+            updatedAt?: string;
+          }>("/api/admin/content/events");
+          setEvents(fresh.data);
+          setLastUpdatedAt(fresh.updatedAt ?? null);
+          setFeedback({
+            type: "error",
+            text: "Kalender Kegiatan baru saja diubah pengurus lain. Daftar sudah otomatis disegarkan—periksa kembali lalu klik Simpan ulang.",
+          });
+          return false;
+        } catch {
+          // fallback ke pesan asli
+        }
+      }
+      setFeedback({ type: "error", text: message });
       return false;
     } finally {
       setIsSaving(false);
@@ -342,7 +367,7 @@ export function AdminEventsManager() {
               key={item.id}
               className="flex flex-col justify-between gap-4 rounded-3xl border-[3px] border-[#0c4a6e] bg-white p-5 shadow-[5px_5px_0px_#0c4a6e] xl:flex-row xl:items-center"
             >
-              {/* Kiri: Tanggal + Judul & Info (min-w-0 flex-1 mencegah mendorong tombol kanan) */}
+              {/* Kiri: Tanggal + Judul & Info */}
               <div className="flex min-w-0 flex-1 items-start gap-4">
                 <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl border-2 border-[#0c4a6e] bg-brand-mint text-[#0c4a6e] shadow-[2px_2px_0px_#0c4a6e]">
                   <span className="text-lg font-black leading-none">
@@ -371,9 +396,8 @@ export function AdminEventsManager() {
                 </div>
               </div>
 
-              {/* Kanan: Toolbar Aksi Sejajar 1 Baris (Status + Edit + Hapus) */}
+              {/* Kanan: Toolbar Aksi Sejajar 1 Baris */}
               <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-sky-100 pt-3 sm:flex-nowrap xl:border-t-0 xl:pt-0">
-                {/* Dropdown Status Tinggi Seragam (h-9) */}
                 <div className="relative">
                   <select
                     value={item.status}
@@ -391,7 +415,6 @@ export function AdminEventsManager() {
                   <ChevronDown className="pointer-events-none absolute top-1/2 right-3 h-3.5 w-3.5 -translate-y-1/2 text-[#0c4a6e]" />
                 </div>
 
-                {/* Tombol Edit (h-9) */}
                 <button
                   type="button"
                   disabled={isSaving}
@@ -402,7 +425,6 @@ export function AdminEventsManager() {
                   <span>Edit</span>
                 </button>
 
-                {/* Tombol Hapus (h-9) */}
                 <button
                   type="button"
                   disabled={isSaving}
