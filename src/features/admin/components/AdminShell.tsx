@@ -18,6 +18,7 @@ import {
   Menu,
   X,
   ShieldCheck,
+  Activity,
   Loader2,
   Grid2x2,
 } from "lucide-react";
@@ -120,6 +121,15 @@ export const ADMIN_NAV_ITEMS = [
     href: "/admin/users",
     icon: ShieldCheck,
     badge: "RBAC",
+  },
+  {
+    label: "Aktivitas Login",
+    shortLabel: "Log",
+    pageTitle: "Aktivitas Login",
+    pageSubtitle: "Pantau riwayat login berhasil, percobaan gagal, dan logout",
+    href: "/admin/aktivitas",
+    icon: Activity,
+    badge: "Log",
   },
 ];
 
