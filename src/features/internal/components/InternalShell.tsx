@@ -9,8 +9,10 @@ import {
   ShieldCheck,
   LayoutDashboard,
   ArrowLeft,
+  KeyRound,
 } from "lucide-react";
 import { AdminUser } from "@/features/auth/auth.dto";
+import { ChangePasswordModal } from "@/features/auth/components/ChangePasswordModal";
 import { getRoleMeta } from "@/shared/lib/rbac";
 import { AsteriskOrnament } from "@/shared/components/ui/MotionOrnaments";
 
@@ -30,6 +32,7 @@ export function InternalShell({
   const router = useRouter();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoError, setLogoError] = useState(false);
+  const [passwordModalOpen, setPasswordModalOpen] = useState(false);
   const roleMeta = getRoleMeta(user.role);
 
   const handleLogout = async () => {
@@ -79,7 +82,7 @@ export function InternalShell({
             </div>
           </div>
 
-          {/* Kanan: Aksi Cepat & Logout */}
+          {/* Kanan: Aksi Cepat, Ubah Sandi & Logout */}
           <div className="flex shrink-0 items-center gap-2">
             {user.role === "SUPER_ADMIN" && (
               <Link
@@ -98,6 +101,16 @@ export function InternalShell({
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Beranda</span>
             </Link>
+
+            <button
+              type="button"
+              onClick={() => setPasswordModalOpen(true)}
+              title="Ubah kata sandi akun"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border-2 border-[#0c4a6e] bg-brand-ice px-3 py-2 text-xs font-black text-[#0c4a6e] shadow-[2px_2px_0px_#0c4a6e] hover:bg-sky-100"
+            >
+              <KeyRound className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Ganti Sandi</span>
+            </button>
 
             <button
               type="button"
@@ -120,6 +133,13 @@ export function InternalShell({
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         {children}
       </main>
+
+      {/* Modal Ubah Kata Sandi Mandiri */}
+      <ChangePasswordModal
+        open={passwordModalOpen}
+        onClose={() => setPasswordModalOpen(false)}
+        userEmail={user.email}
+      />
     </div>
   );
 }

@@ -1,5 +1,10 @@
 import { FieldError, ValidationError } from "@/shared/lib/errors";
-import { NewsArticleItem, ArticleCategory } from "@/features/news/data/news-mock";
+import {
+  NewsArticleItem,
+  ArticleCategory,
+  ArticleStatus,
+  resolveArticleStatus,
+} from "@/features/news/data/news-mock";
 import { EventItem, EventStatus, EventAccent } from "@/features/events/data/events-mock";
 import { normalizeEventSchedule } from "@/features/events/event-schedule";
 import { GalleryPhotoItem } from "@/features/gallery/data/gallery-mock";
@@ -69,6 +74,7 @@ const VALID_ARTICLE_CATEGORIES: ArticleCategory[] = [
   "Rilis Pers",
 ];
 
+const VALID_ARTICLE_STATUSES: ArticleStatus[] = ["PUBLISHED", "DRAFT"];
 const VALID_EVENT_STATUSES: EventStatus[] = ["UPCOMING", "ONGOING", "COMPLETED"];
 const VALID_EVENT_ACCENTS: EventAccent[] = ["sky", "mint", "blue"];
 const VALID_CARD_ACCENTS: CardAccentTheme[] = ["blue", "sky", "mint"];
@@ -97,6 +103,11 @@ export function validateNewsList(raw: unknown): NewsArticleItem[] {
     const r = (item ?? {}) as Record<string, unknown>;
     const title = typeof r.title === "string" ? r.title.trim() : "";
     const category = r.category as ArticleCategory;
+    const status: ArticleStatus = VALID_ARTICLE_STATUSES.includes(
+      r.status as ArticleStatus
+    )
+      ? (r.status as ArticleStatus)
+      : "PUBLISHED";
     const author = typeof r.author === "string" ? r.author.trim() : "";
     const excerpt = typeof r.excerpt === "string" ? r.excerpt.trim() : "";
     const content = Array.isArray(r.content)
@@ -145,6 +156,7 @@ export function validateNewsList(raw: unknown): NewsArticleItem[] {
           ? r.slug.trim()
           : toSlug(title),
       category,
+      status: resolveArticleStatus({ status }),
       author,
       authorRole:
         typeof r.authorRole === "string" && r.authorRole.trim()
@@ -158,7 +170,7 @@ export function validateNewsList(raw: unknown): NewsArticleItem[] {
         typeof r.readTime === "string" && r.readTime.trim()
           ? r.readTime.trim()
           : "3 menit baca",
-      featured: Boolean(r.featured),
+      featured: status === "DRAFT" ? false : Boolean(r.featured),
       imageUrl:
         typeof r.imageUrl === "string" && r.imageUrl.trim()
           ? r.imageUrl.trim()

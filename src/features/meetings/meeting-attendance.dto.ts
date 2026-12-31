@@ -38,6 +38,19 @@ export interface RosterPresetItem {
   role: string;
 }
 
+export interface CumulativeAttendanceRow {
+  key: string;
+  name: string;
+  division: string;
+  role: string;
+  totalMeetings: number;
+  hadir: number;
+  izin: number;
+  sakit: number;
+  alfa: number;
+  attendancePct: number;
+}
+
 export const MEETING_CATEGORIES: MeetingCategory[] = [
   "Rapat Pleno",
   "Rapat BPH",
@@ -53,6 +66,67 @@ export const ATTENDANCE_STATUSES: AttendanceStatus[] = [
   "SAKIT",
   "ALFA",
 ];
+
+/** Hitung rekap kehadiran kumulatif per pengurus lintas sesi rapat */
+export function buildCumulativeAttendance(
+  sessions: MeetingSessionItem[]
+): CumulativeAttendanceRow[] {
+  const map = new Map<string, CumulativeAttendanceRow>();
+
+  for (const session of sessions) {
+    const seenInSession = new Set<string>();
+
+    for (const att of session.attendees) {
+      const cleanName = att.name.trim();
+      if (!cleanName) continue;
+
+      const key = cleanName.toLowerCase();
+      if (seenInSession.has(key)) continue;
+      seenInSession.add(key);
+
+      let entry = map.get(key);
+      if (!entry) {
+        entry = {
+          key,
+          name: cleanName,
+          division: att.division.trim() || "PD IPM Pemalang",
+          role: att.role.trim() || "Pengurus",
+          totalMeetings: 0,
+          hadir: 0,
+          izin: 0,
+          sakit: 0,
+          alfa: 0,
+          attendancePct: 0,
+        };
+        map.set(key, entry);
+      }
+
+      entry.totalMeetings += 1;
+      if (att.status === "HADIR") entry.hadir += 1;
+      else if (att.status === "IZIN") entry.izin += 1;
+      else if (att.status === "SAKIT") entry.sakit += 1;
+      else entry.alfa += 1;
+    }
+  }
+
+  const rows = Array.from(map.values()).map((row) => ({
+    ...row,
+    attendancePct:
+      row.totalMeetings > 0
+        ? Math.round((row.hadir / row.totalMeetings) * 100)
+        : 0,
+  }));
+
+  rows.sort((a, b) => {
+    if (b.attendancePct !== a.attendancePct) {
+      return b.attendancePct - a.attendancePct;
+    }
+    if (b.hadir !== a.hadir) return b.hadir - a.hadir;
+    return a.name.localeCompare(b.name, "id");
+  });
+
+  return rows;
+}
 
 export function validateMeetingSessions(
   raw: unknown,

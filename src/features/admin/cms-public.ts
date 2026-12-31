@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { CmsStoreData } from "@/features/admin/content.dto";
 import { contentRepository } from "@/features/admin/content.repository";
 import { normalizeEventsSchedule } from "@/features/events/event-schedule";
+import { resolveArticleStatus } from "@/features/news/data/news-mock";
 
 /** Daftar aset statis yang benar-benar tersedia di folder public/images/ */
 const VALID_STATIC_IMAGES = new Set([
@@ -14,7 +15,6 @@ const VALID_STATIC_IMAGES = new Set([
 function sanitizeAssetUrl(rawUrl?: string): string {
   const trimmed = rawUrl?.trim() ?? "";
   if (!trimmed) return "";
-  // Sisa path /uploads/... dari upload lokal lama tidak tersedia di Vercel Serverless
   if (trimmed.startsWith("/uploads/")) {
     return "";
   }
@@ -25,10 +25,13 @@ function sanitizeAssetUrl(rawUrl?: string): string {
 }
 
 function sanitizeNews(news: CmsStoreData["news"]): CmsStoreData["news"] {
-  return news.map((item) => ({
-    ...item,
-    imageUrl: sanitizeAssetUrl(item.imageUrl) || undefined,
-  }));
+  return news
+    .filter((item) => resolveArticleStatus(item) === "PUBLISHED")
+    .map((item) => ({
+      ...item,
+      status: "PUBLISHED" as const,
+      imageUrl: sanitizeAssetUrl(item.imageUrl) || undefined,
+    }));
 }
 
 function sanitizeGallery(

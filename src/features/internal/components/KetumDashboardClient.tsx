@@ -8,6 +8,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   ChevronRight,
+  ClipboardCheck,
   ClipboardList,
   ExternalLink,
   Send,
@@ -24,13 +25,14 @@ import {
   KetumExecutiveOverview,
 } from "@/features/internal/internal.dto";
 import { KaderBranchExplorer } from "@/features/internal/components/KaderBranchExplorer";
+import { MeetingAttendanceManager } from "@/features/meetings/components/MeetingAttendanceManager";
 import { ALL_INTERNAL_ROLES, ROLE_META } from "@/shared/lib/rbac";
 
 interface KetumDashboardClientProps {
   initialOverview: KetumExecutiveOverview;
 }
 
-type KetumTab = "ringkasan" | "proker" | "disposisi";
+type KetumTab = "ringkasan" | "proker" | "absensi" | "disposisi";
 
 function formatRupiah(value: number): string {
   return new Intl.NumberFormat("id-ID", {
@@ -267,6 +269,11 @@ export function KetumDashboardClient({
               icon: ClipboardList,
             },
             {
+              id: "absensi",
+              label: "Absensi & Rekap Rapat",
+              icon: ClipboardCheck,
+            },
+            {
               id: "disposisi",
               label: `Disposisi & Evaluasi (${dispositions.length})`,
               icon: MessageSquareText,
@@ -407,7 +414,7 @@ export function KetumDashboardClient({
             ))}
           </div>
 
-          {/* DATA KHUSUS: PERKADERAN (EXPLORER PER CABANG -> RANTING -> ANGGOTA) */}
+          {/* DATA KHUSUS: PERKADERAN */}
           {selectedRole === "BIDANG_PERKADERAN" && (
             <KaderBranchExplorer
               initialKaders={overview.allKaders}
@@ -416,7 +423,7 @@ export function KetumDashboardClient({
             />
           )}
 
-          {/* DATA KHUSUS: SEKRETARIS UMUM (E-ARSIP SURAT & SK) */}
+          {/* DATA KHUSUS: SEKRETARIS UMUM */}
           {selectedRole === "SEKRETARIS_UMUM" && (
             <div className="rounded-3xl border-2 border-[#0c4a6e] bg-white p-5 shadow-[4px_4px_0px_#0c4a6e]">
               <h3 className="text-base font-black text-[#0c4a6e]">
@@ -460,7 +467,7 @@ export function KetumDashboardClient({
             </div>
           )}
 
-          {/* DATA KHUSUS: BENDAHARA 1 & 2 (BUKU KAS & RAB) */}
+          {/* DATA KHUSUS: BENDAHARA 1 & 2 */}
           {(selectedRole === "BENDAHARA_1" ||
             selectedRole === "BENDAHARA_2") && (
             <div className="space-y-4">
@@ -714,7 +721,15 @@ export function KetumDashboardClient({
         </div>
       )}
 
-      {/* TAB 3: KIRIM & PANTAU DISPOSISI */}
+      {/* TAB 3: PANTAUAN & REKAP ABSENSI RAPAT (READ-ONLY) */}
+      {activeTab === "absensi" && (
+        <MeetingAttendanceManager
+          roleLabel="Bidang Organisasi & Admin Utama"
+          readOnly
+        />
+      )}
+
+      {/* TAB 4: KIRIM & PANTAU DISPOSISI */}
       {activeTab === "disposisi" && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <form

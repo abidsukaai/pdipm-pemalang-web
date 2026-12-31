@@ -19,10 +19,12 @@ import {
   X,
   ShieldCheck,
   Activity,
+  KeyRound,
   Loader2,
   Grid2x2,
 } from "lucide-react";
 import { AdminUser } from "@/features/auth/auth.dto";
+import { ChangePasswordModal } from "@/features/auth/components/ChangePasswordModal";
 import { apiClient } from "@/shared/lib/api-client";
 import { AsteriskOrnament } from "@/shared/components/ui/MotionOrnaments";
 
@@ -32,14 +34,14 @@ interface AdminShellProps {
 }
 
 export const ADMIN_NAV_ITEMS = [
-   {
-    label: "Aktivitas & Audit",
-    shortLabel: "Audit",
-    pageTitle: "Aktivitas & Audit Sistem",
-    pageSubtitle: "Pantau riwayat login akun dan jejak perubahan konten multi-bidang",
-    href: "/admin/aktivitas",
-    icon: Activity,
-    badge: "Log",
+  {
+    label: "Ringkasan",
+    shortLabel: "Beranda",
+    pageTitle: "Ringkasan Dashboard",
+    pageSubtitle: "Pantau seluruh konten live PD IPM Pemalang",
+    href: "/admin",
+    icon: LayoutDashboard,
+    badge: null,
   },
   {
     label: "Berita & Opini",
@@ -123,10 +125,11 @@ export const ADMIN_NAV_ITEMS = [
     badge: "RBAC",
   },
   {
-    label: "Aktivitas Login",
-    shortLabel: "Log",
-    pageTitle: "Aktivitas Login",
-    pageSubtitle: "Pantau riwayat login berhasil, percobaan gagal, dan logout",
+    label: "Aktivitas & Audit",
+    shortLabel: "Audit",
+    pageTitle: "Aktivitas & Audit Sistem",
+    pageSubtitle:
+      "Pantau riwayat login akun dan jejak perubahan konten multi-bidang",
     href: "/admin/aktivitas",
     icon: Activity,
     badge: "Log",
@@ -144,6 +147,7 @@ export function AdminShell({ admin, children }: AdminShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [passwordModalOpen, setPasswordModalOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoError, setLogoError] = useState(false);
 
@@ -254,8 +258,8 @@ export function AdminShell({ admin, children }: AdminShellProps) {
         </nav>
       </div>
 
-      {/* Footer Sidebar: Profil Admin & Logout */}
-      <div className="mt-5 space-y-3 border-t border-white/15 pt-4">
+      {/* Footer Sidebar: Profil Admin, Ganti Sandi & Logout */}
+      <div className="mt-5 space-y-2.5 border-t border-white/15 pt-4">
         <div className="rounded-2xl border border-white/20 bg-white/10 p-3">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 shrink-0 text-brand-mint" />
@@ -267,6 +271,18 @@ export function AdminShell({ admin, children }: AdminShellProps) {
             {admin.email}
           </p>
         </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            setSidebarOpen(false);
+            setPasswordModalOpen(true);
+          }}
+          className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-white/30 bg-white/12 px-4 py-2 text-xs font-black text-white transition-colors hover:bg-white/20"
+        >
+          <KeyRound className="h-3.5 w-3.5 text-brand-mint" />
+          <span>Ubah Kata Sandi</span>
+        </button>
 
         <button
           type="button"
@@ -418,6 +434,13 @@ export function AdminShell({ admin, children }: AdminShellProps) {
           </button>
         </div>
       </nav>
+
+      {/* Modal Ubah Kata Sandi Mandiri */}
+      <ChangePasswordModal
+        open={passwordModalOpen}
+        onClose={() => setPasswordModalOpen(false)}
+        userEmail={admin.email}
+      />
     </div>
   );
 }

@@ -1,10 +1,12 @@
 export type ArticleCategory = "Berita Daerah" | "Opini Pelajar" | "Rilis Pers";
+export type ArticleStatus = "PUBLISHED" | "DRAFT";
 
 export interface NewsArticleItem {
   id: string;
   title: string;
   slug: string;
   category: ArticleCategory;
+  status?: ArticleStatus;
   author: string;
   authorRole: string;
   publishedAt: string;
@@ -17,6 +19,12 @@ export interface NewsArticleItem {
   accentTo: string;
 }
 
+export function resolveArticleStatus(
+  item: Pick<NewsArticleItem, "status">
+): ArticleStatus {
+  return item.status === "DRAFT" ? "DRAFT" : "PUBLISHED";
+}
+
 export const NEWS_ARTICLES: NewsArticleItem[] = [
   {
     id: "news-01",
@@ -24,6 +32,7 @@ export const NEWS_ARTICLES: NewsArticleItem[] = [
       "Mengusung Semangat Pelajar Harmoni, PD IPM Pemalang Siap Perkuat Kolaborasi Ranting",
     slug: "semangat-pelajar-harmoni-perkuat-kolaborasi-ranting",
     category: "Berita Daerah",
+    status: "PUBLISHED",
     author: "Tim Media & PIP",
     authorRole: "PD IPM Kab. Pemalang",
     publishedAt: "12 Desember 2026",
@@ -45,6 +54,7 @@ export const NEWS_ARTICLES: NewsArticleItem[] = [
       "Bidang Perkaderan Siapkan Skema Pendampingan Taruna Melati 1 Terpadu se-Pemalang",
     slug: "bidang-perkaderan-siapkan-pendampingan-taruna-melati-1",
     category: "Berita Daerah",
+    status: "PUBLISHED",
     author: "Bidang Perkaderan",
     authorRole: "PD IPM Kab. Pemalang",
     publishedAt: "8 Desember 2026",
@@ -66,6 +76,7 @@ export const NEWS_ARTICLES: NewsArticleItem[] = [
       "Pelajar di Era Kecerdasan Buatan: Menjaga Nalar Kritis dan Etika Digital",
     slug: "pelajar-di-era-kecerdasan-buatan-nalar-kritis-etika-digital",
     category: "Opini Pelajar",
+    status: "PUBLISHED",
     author: "Bidang Pengkajian Ilmu Pengetahuan",
     authorRole: "PD IPM Kab. Pemalang",
     publishedAt: "3 Desember 2026",
@@ -87,6 +98,7 @@ export const NEWS_ARTICLES: NewsArticleItem[] = [
       "Rilis Pers: PD IPM Pemalang Buka Kanal Publikasi & Dokumentasi Kegiatan Cabang dan Ranting",
     slug: "rilis-pers-kanal-publikasi-dokumentasi-cabang-ranting",
     category: "Rilis Pers",
+    status: "PUBLISHED",
     author: "Bidang Teknologi Informasi",
     authorRole: "PD IPM Kab. Pemalang",
     publishedAt: "28 November 2026",

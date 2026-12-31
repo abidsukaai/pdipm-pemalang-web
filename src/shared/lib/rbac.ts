@@ -361,6 +361,12 @@ export function canUploadToFolder(role: UserRole, folder: string): boolean {
   );
 }
 
+/** Hak kelola penuh (tambah/edit/hapus) absensi rapat */
 export function canAccessMeetingAttendance(role: UserRole): boolean {
   return ROLE_META[role]?.canManageMeetings ?? false;
+}
+
+/** Hak lihat/pantau absensi rapat (termasuk Ketua Umum mode read-only) */
+export function canViewMeetingAttendance(role: UserRole): boolean {
+  return role === "KETUA_UMUM" || canAccessMeetingAttendance(role);
 }

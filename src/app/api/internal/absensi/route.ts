@@ -7,16 +7,19 @@ import { meetingAttendanceService } from "@/features/meetings/meeting-attendance
 import { assertSameOrigin, handleRouteError } from "@/shared/lib/api-response";
 import { ForbiddenError } from "@/shared/lib/errors";
 import { logger } from "@/shared/lib/logger";
-import { canAccessMeetingAttendance } from "@/shared/lib/rbac";
+import {
+  canAccessMeetingAttendance,
+  canViewMeetingAttendance,
+} from "@/shared/lib/rbac";
 
 export async function GET() {
   const requestId = crypto.randomUUID();
 
   try {
     const user = await requireSessionUser();
-    if (!canAccessMeetingAttendance(user.role)) {
+    if (!canViewMeetingAttendance(user.role)) {
       throw new ForbiddenError(
-        "Fitur absensi rapat hanya dapat diakses oleh Bidang Organisasi dan Admin Utama."
+        "Data absensi rapat hanya dapat dilihat oleh Ketua Umum, Bidang Organisasi, dan Admin Utama."
       );
     }
 
@@ -71,6 +74,7 @@ export async function PUT(request: Request) {
     revalidatePath("/admin/absensi");
     revalidatePath("/admin");
     revalidatePath("/internal");
+    revalidatePath("/ketum");
 
     logger.info("Data absensi rapat diperbarui", {
       requestId,
