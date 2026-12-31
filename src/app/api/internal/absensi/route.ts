@@ -1,0 +1,74 @@
+import crypto from "node:crypto";
+import { revalidatePath } from "next/cache";
+import { NextResponse } from "next/server";
+import { requireSessionUser } from "@/features/auth/session";
+import { meetingAttendanceService } from "@/features/meetings/meeting-attendance.service";
+import { assertSameOrigin, handleRouteError } from "@/shared/lib/api-response";
+import { ForbiddenError } from "@/shared/lib/errors";
+import { logger } from "@/shared/lib/logger";
+import { canAccessMeetingAttendance } from "@/shared/lib/rbac";
+
+export async function GET() {
+  const requestId = crypto.randomUUID();
+
+  try {
+    const user = await requireSessionUser();
+    if (!canAccessMeetingAttendance(user.role)) {
+      throw new ForbiddenError(
+        "Fitur absensi rapat hanya dapat diakses oleh Bidang Organisasi dan Admin Utama."
+      );
+    }
+
+    const [sessions, roster] = await Promise.all([
+      meetingAttendanceService.listSessions(),
+      meetingAttendanceService.getStructureRoster(),
+    ]);
+
+    return NextResponse.json({ data: sessions, roster });
+  } catch (error) {
+    return handleRouteError(error, requestId);
+  }
+}
+
+export async function PUT(request: Request) {
+  const requestId = crypto.randomUUID();
+  const startTime = Date.now();
+
+  try {
+    assertSameOrigin(request);
+    const user = await requireSessionUser();
+    if (!canAccessMeetingAttendance(user.role)) {
+      throw new ForbiddenError(
+        "Anda tidak memiliki izin untuk mengubah data absensi rapat."
+      );
+    }
+
+    const body = (await request.json().catch(() => null)) as {
+      data?: unknown;
+    } | null;
+
+    const saved = await meetingAttendanceService.saveSessions(
+      body?.data,
+      user.name
+    );
+
+    revalidatePath("/admin/absensi");
+    revalidatePath("/admin");
+    revalidatePath("/internal");
+
+    logger.info("Data absensi rapat diperbarui", {
+      requestId,
+      userId: user.id,
+      role: user.role,
+      totalSessions: saved.length,
+      duration_ms: Date.now() - startTime,
+    });
+
+    return NextResponse.json({
+      data: saved,
+      message: "Data absensi rapat berhasil disimpan.",
+    });
+  } catch (error) {
+    return handleRouteError(error, requestId);
+  }
+}

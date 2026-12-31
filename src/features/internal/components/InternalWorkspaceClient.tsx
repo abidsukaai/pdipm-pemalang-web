@@ -11,12 +11,17 @@ import type {
 } from "@prisma/client";
 import {
   ClipboardList,
+  ClipboardCheck,
   MessageSquareText,
   Archive,
   Wallet,
   Users,
   FolderKanban,
   Library,
+  Building2,
+  Calendar,
+  Newspaper,
+  RefreshCw,
   Plus,
   Trash2,
   CheckCircle2,
@@ -42,7 +47,17 @@ import {
 import { KaderBranchExplorer } from "@/features/internal/components/KaderBranchExplorer";
 import { LibraryItem } from "@/features/library/data/library-mock";
 import { LibraryManager } from "@/features/library/components/LibraryManager";
-import { ALL_INTERNAL_ROLES, getRoleMeta, ROLE_META } from "@/shared/lib/rbac";
+import { AdminBranchesManager } from "@/features/admin/components/AdminBranchesManager";
+import { AdminEventsManager } from "@/features/admin/components/AdminEventsManager";
+import { AdminNewsManager } from "@/features/admin/components/AdminNewsManager";
+import { MeetingAttendanceManager } from "@/features/meetings/components/MeetingAttendanceManager";
+import {
+  ALL_INTERNAL_ROLES,
+  canAccessCmsSection,
+  canAccessMeetingAttendance,
+  getRoleMeta,
+  ROLE_META,
+} from "@/shared/lib/rbac";
 
 interface InternalWorkspaceClientProps {
   user: AdminUser;
@@ -54,9 +69,21 @@ interface InternalWorkspaceClientProps {
   initialBranches: BranchDirectoryItem[];
   initialDivisionRecords: DivisionRecordItem[];
   initialLibraryItems?: LibraryItem[];
+  initialBranchesCount?: number;
+  initialEventsCount?: number;
+  initialNewsCount?: number;
+  initialMeetingsCount?: number;
 }
 
-type WorkspaceTab = "proker" | "disposisi" | "khusus" | "perpustakaan";
+type WorkspaceTab =
+  | "kegiatan"
+  | "pc_pr"
+  | "absensi"
+  | "perpustakaan"
+  | "berita"
+  | "khusus"
+  | "proker"
+  | "disposisi";
 
 async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
   const res = await fetch(url, {
@@ -92,6 +119,15 @@ function formatDate(iso: string | null): string {
   }).format(new Date(iso));
 }
 
+function getDefaultTab(role: UserRole): WorkspaceTab {
+  if (canAccessCmsSection(role, "events")) return "kegiatan";
+  if (canAccessCmsSection(role, "branches")) return "pc_pr";
+  if (canAccessMeetingAttendance(role)) return "absensi";
+  if (canAccessCmsSection(role, "library")) return "perpustakaan";
+  if (canAccessCmsSection(role, "news")) return "berita";
+  return "proker";
+}
+
 export function InternalWorkspaceClient({
   user,
   initialProkers,
@@ -102,16 +138,21 @@ export function InternalWorkspaceClient({
   initialBranches,
   initialDivisionRecords,
   initialLibraryItems = [],
+  initialBranchesCount = 0,
+  initialEventsCount = 0,
+  initialNewsCount = 0,
+  initialMeetingsCount = 0,
 }: InternalWorkspaceClientProps) {
   const roleMeta = getRoleMeta(user.role);
-  const isBidangPip = user.role === "BIDANG_PIP";
 
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>(
-    user.role === "BIDANG_PERKADERAN"
-      ? "khusus"
-      : isBidangPip
-      ? "perpustakaan"
-      : "proker"
+  const canManageBranches = canAccessCmsSection(user.role, "branches");
+  const canManageEvents = canAccessCmsSection(user.role, "events");
+  const canManageLibrary = canAccessCmsSection(user.role, "library");
+  const canManageNews = canAccessCmsSection(user.role, "news");
+  const canManageMeetings = canAccessMeetingAttendance(user.role);
+
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>(() =>
+    getDefaultTab(user.role)
   );
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
@@ -134,6 +175,8 @@ export function InternalWorkspaceClient({
   const [libraryCount, setLibraryCount] = useState<number>(
     initialLibraryItems.length
   );
+  const [meetingsCount, setMeetingsCount] =
+    useState<number>(initialMeetingsCount);
 
   // Form Proker
   const [prokerTitle, setProkerTitle] = useState("");
@@ -200,7 +243,7 @@ export function InternalWorkspaceClient({
       : user.role === "BENDAHARA_1" || user.role === "BENDAHARA_2"
       ? `Buku Kas & RAB (${cashItems.length})`
       : user.role === "BIDANG_PERKADERAN"
-      ? `Data Anggota PC & PR (${kadersCount})`
+      ? `Data Anggota Kader (${kadersCount})`
       : `${roleMeta.divisionRecord?.menuLabel ?? "Catatan Bidang"} (${
           divisionRecords.length
         })`;
@@ -218,13 +261,55 @@ export function InternalWorkspaceClient({
     id: WorkspaceTab;
     label: string;
     icon: typeof ClipboardList;
+    badgeText?: string;
   }> = [
-    ...(isBidangPip
+    ...(canManageEvents
+      ? [
+          {
+            id: "kegiatan" as const,
+            label: `Kalender Kegiatan (${initialEventsCount})`,
+            icon: Calendar,
+            badgeText: "Live",
+          },
+        ]
+      : []),
+    ...(canManageBranches
+      ? [
+          {
+            id: "pc_pr" as const,
+            label: `Data PC & PR (${initialBranchesCount})`,
+            icon: Building2,
+            badgeText: "Live",
+          },
+        ]
+      : []),
+    ...(canManageMeetings
+      ? [
+          {
+            id: "absensi" as const,
+            label: `Absensi Rapat (${meetingsCount})`,
+            icon: ClipboardCheck,
+            badgeText: "Sync",
+          },
+        ]
+      : []),
+    ...(canManageLibrary
       ? [
           {
             id: "perpustakaan" as const,
             label: `Perpustakaan (${libraryCount})`,
             icon: Library,
+            badgeText: "Live",
+          },
+        ]
+      : []),
+    ...(canManageNews
+      ? [
+          {
+            id: "berita" as const,
+            label: `Berita & Opini (${initialNewsCount})`,
+            icon: Newspaper,
+            badgeText: "Live",
           },
         ]
       : []),
@@ -518,6 +603,17 @@ export function InternalWorkspaceClient({
             >
               <Icon className="h-3.5 w-3.5" />
               <span>{tab.label}</span>
+              {tab.badgeText && (
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[9px] font-black uppercase ${
+                    active
+                      ? "bg-brand-mint text-[#0c4a6e]"
+                      : "bg-emerald-100 text-emerald-800"
+                  }`}
+                >
+                  {tab.badgeText}
+                </span>
+              )}
             </button>
           );
         })}
@@ -542,14 +638,61 @@ export function InternalWorkspaceClient({
       )}
 
       {/* =========================================================
-          TAB KHUSUS BIDANG PIP: PERPUSTAKAAN DIGITAL
+          MODUL SINKRON 2 ARAH (ADMIN UTAMA & HALAMAN PUBLIK)
          ========================================================= */}
-      {activeTab === "perpustakaan" && isBidangPip && (
+      {activeTab === "kegiatan" && canManageEvents && (
+        <div className="space-y-4">
+          <div className="flex items-center gap-2.5 rounded-2xl border-2 border-emerald-600/40 bg-emerald-50 px-4 py-3 text-xs font-extrabold text-emerald-900">
+            <RefreshCw className="h-4 w-4 shrink-0 text-emerald-700" />
+            <span>
+              Tersinkronisasi langsung dengan <strong>Admin Utama</strong> dan
+              halaman publik <strong>Beranda &amp; /kegiatan</strong>.
+            </span>
+          </div>
+          <AdminEventsManager />
+        </div>
+      )}
+
+      {activeTab === "pc_pr" && canManageBranches && (
+        <div className="space-y-4">
+          <div className="flex items-center gap-2.5 rounded-2xl border-2 border-emerald-600/40 bg-emerald-50 px-4 py-3 text-xs font-extrabold text-emerald-900">
+            <RefreshCw className="h-4 w-4 shrink-0 text-emerald-700" />
+            <span>
+              Tersinkronisasi langsung dengan <strong>Admin Utama</strong>,{" "}
+              <strong>Bidang Perkaderan &amp; Organisasi</strong>, serta
+              halaman publik <strong>/pc-pr</strong>.
+            </span>
+          </div>
+          <AdminBranchesManager />
+        </div>
+      )}
+
+      {activeTab === "absensi" && canManageMeetings && (
+        <MeetingAttendanceManager
+          roleLabel="Bidang Organisasi & Admin Utama"
+          onSessionsChange={(next) => setMeetingsCount(next.length)}
+        />
+      )}
+
+      {activeTab === "perpustakaan" && canManageLibrary && (
         <LibraryManager
           initialItems={initialLibraryItems}
-          roleLabel="Bidang PIP"
+          roleLabel={roleMeta.label}
           onItemsChange={(next) => setLibraryCount(next.length)}
         />
+      )}
+
+      {activeTab === "berita" && canManageNews && (
+        <div className="space-y-4">
+          <div className="flex items-center gap-2.5 rounded-2xl border-2 border-emerald-600/40 bg-emerald-50 px-4 py-3 text-xs font-extrabold text-emerald-900">
+            <RefreshCw className="h-4 w-4 shrink-0 text-emerald-700" />
+            <span>
+              Tersinkronisasi langsung dengan <strong>Admin Utama</strong> dan
+              halaman publik <strong>Beranda &amp; /berita</strong>.
+            </span>
+          </div>
+          <AdminNewsManager />
+        </div>
       )}
 
       {/* =========================================================
@@ -995,7 +1138,7 @@ export function InternalWorkspaceClient({
           </div>
         )}
 
-      {/* BIDANG PERKADERAN: PER CABANG -> KLIK CABANG MUNCUL RANTING -> ANGGOTA */}
+      {/* BIDANG PERKADERAN: DATABASE ANGGOTA KADER PER CABANG & RANTING */}
       {activeTab === "khusus" && user.role === "BIDANG_PERKADERAN" && (
         <KaderBranchExplorer
           initialKaders={initialKaders}

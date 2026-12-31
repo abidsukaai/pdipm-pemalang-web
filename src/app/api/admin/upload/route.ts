@@ -9,6 +9,7 @@ import {
 } from "@/shared/lib/errors";
 import { assertSameOrigin, handleRouteError } from "@/shared/lib/api-response";
 import { logger } from "@/shared/lib/logger";
+import { canUploadToFolder } from "@/shared/lib/rbac";
 import {
   getSupabaseAdmin,
   SUPABASE_MEDIA_BUCKET,
@@ -24,7 +25,6 @@ const ALLOWED_FOLDERS = new Set([
   "pr",
   "berita",
   "brand",
-  "sk",
   "perpustakaan",
 ]);
 
@@ -32,7 +32,6 @@ const MIME_TO_EXT: Record<string, string> = {
   "image/jpeg": ".jpg",
   "image/png": ".png",
   "image/webp": ".webp",
-  "application/pdf": ".pdf",
 };
 
 interface ImageOptimizationProfile {
@@ -49,7 +48,6 @@ const FOLDER_IMAGE_PROFILES: Record<string, ImageOptimizationProfile> = {
   pc: { maxWidth: 900, maxHeight: 1200, quality: 84, alphaQuality: 95 },
   pr: { maxWidth: 900, maxHeight: 1200, quality: 84, alphaQuality: 95 },
   brand: { maxWidth: 800, maxHeight: 800, quality: 90, alphaQuality: 100 },
-  sk: { maxWidth: 1800, maxHeight: 2400, quality: 85, alphaQuality: 90 },
   perpustakaan: {
     maxWidth: 1200,
     maxHeight: 1600,
@@ -76,8 +74,6 @@ function matchesMagicBytes(buffer: Buffer, mimeType: string): boolean {
         buffer.subarray(0, 4).toString("ascii") === "RIFF" &&
         buffer.subarray(8, 12).toString("ascii") === "WEBP"
       );
-    case "application/pdf":
-      return buffer.subarray(0, 5).toString("ascii") === "%PDF-";
     default:
       return false;
   }
@@ -136,10 +132,7 @@ export async function POST(request: Request) {
       ]);
     }
 
-    const canUpload =
-      user.role === "SUPER_ADMIN" ||
-      (user.role === "BIDANG_PIP" && rawFolder === "perpustakaan");
-    if (!canUpload) {
+    if (!canUploadToFolder(user.role, rawFolder)) {
       throw new ForbiddenError(
         "Anda tidak memiliki izin untuk mengunggah file ke folder ini."
       );
@@ -165,17 +158,7 @@ export async function POST(request: Request) {
       throw new ValidationError([
         {
           field: "file",
-          message:
-            "Format file tidak didukung. Gunakan JPG, PNG, WebP, atau PDF.",
-        },
-      ]);
-    }
-
-    if (rawFolder !== "sk" && originalExt === ".pdf") {
-      throw new ValidationError([
-        {
-          field: "file",
-          message: "File PDF hanya diizinkan untuk dokumen SK.",
+          message: "Format file tidak didukung. Gunakan JPG, PNG, atau WebP.",
         },
       ]);
     }
@@ -186,17 +169,14 @@ export async function POST(request: Request) {
         {
           field: "file",
           message:
-            "Isi file tidak sesuai dengan format gambar/PDF yang dipilih.",
+            "Isi file tidak sesuai dengan format gambar yang dipilih.",
         },
       ]);
     }
 
-    const isPdf = file.type === "application/pdf";
-    const uploadBuffer = isPdf
-      ? rawBuffer
-      : await optimizeImageToWebp(rawBuffer, rawFolder);
-    const uploadExt = isPdf ? ".pdf" : ".webp";
-    const uploadMimeType = isPdf ? "application/pdf" : "image/webp";
+    const uploadBuffer = await optimizeImageToWebp(rawBuffer, rawFolder);
+    const uploadExt = ".webp";
+    const uploadMimeType = "image/webp";
 
     const filename = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}${uploadExt}`;
     const storagePath = `${rawFolder}/${filename}`;
@@ -232,6 +212,7 @@ export async function POST(request: Request) {
     logger.info("File berhasil diunggah ke Supabase Storage", {
       requestId,
       userId: user.id,
+      role: user.role,
       bucket: SUPABASE_MEDIA_BUCKET,
       storagePath,
       originalType: file.type,

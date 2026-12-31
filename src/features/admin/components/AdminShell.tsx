@@ -12,6 +12,7 @@ import {
   Images,
   Users,
   Building2,
+  ClipboardCheck,
   FileText,
   LogOut,
   Menu,
@@ -46,13 +47,13 @@ export const ADMIN_NAV_ITEMS = [
     pageSubtitle: "Kelola artikel publikasi dan sorotan utama",
     href: "/admin/berita",
     icon: Newspaper,
-    badge: "CRUD",
+    badge: "PIP",
   },
   {
     label: "Perpustakaan",
     shortLabel: "Pustaka",
     pageTitle: "Perpustakaan Digital",
-    pageSubtitle: "Kelola E-book, Karya Ilmiah (Drive), Artikel, dan Opini",
+    pageSubtitle: "Kelola E-book, Karya Ilmiah, Artikel, dan Opini",
     href: "/admin/perpustakaan",
     icon: Library,
     badge: "PIP",
@@ -64,7 +65,7 @@ export const ADMIN_NAV_ITEMS = [
     pageSubtitle: "Atur jadwal kegiatan dan status pelaksanaan",
     href: "/admin/kegiatan",
     icon: Calendar,
-    badge: "CRUD",
+    badge: "Org",
   },
   {
     label: "Galeri & Drive",
@@ -88,10 +89,19 @@ export const ADMIN_NAV_ITEMS = [
     label: "Data PC & PR",
     shortLabel: "PC & PR",
     pageTitle: "Direktori PC & PR",
-    pageSubtitle: "Kelola data cabang per Sub, ranting, dan SK",
+    pageSubtitle: "Kelola data cabang per Sub dan ranting",
     href: "/admin/pc-pr",
     icon: Building2,
     badge: "Sub",
+  },
+  {
+    label: "Absensi Rapat",
+    shortLabel: "Absensi",
+    pageTitle: "Absensi Setiap Rapat",
+    pageSubtitle: "Rekap kehadiran rapat internal PD IPM Pemalang",
+    href: "/admin/absensi",
+    icon: ClipboardCheck,
+    badge: "Org",
   },
   {
     label: "Profil Organisasi",
@@ -151,7 +161,7 @@ export function AdminShell({ admin, children }: AdminShellProps) {
   };
 
   const SidebarContent = (
-    <div className="flex h-full flex-col justify-between bg-gradient-to-b from-[#0c4a6e] via-[#075985] to-[#0369a1] p-5 text-white">
+    <div className="flex h-full flex-col justify-between overflow-y-auto bg-gradient-to-b from-[#0c4a6e] via-[#075985] to-[#0369a1] p-5 text-white">
       <div>
         {/* Brand Admin */}
         <div className="flex items-center justify-between gap-3 border-b border-white/15 pb-5">
@@ -235,7 +245,7 @@ export function AdminShell({ admin, children }: AdminShellProps) {
       </div>
 
       {/* Footer Sidebar: Profil Admin & Logout */}
-      <div className="space-y-3 border-t border-white/15 pt-4">
+      <div className="mt-5 space-y-3 border-t border-white/15 pt-4">
         <div className="rounded-2xl border border-white/20 bg-white/10 p-3">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 shrink-0 text-brand-mint" />

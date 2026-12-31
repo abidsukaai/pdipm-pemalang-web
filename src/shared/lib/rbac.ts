@@ -10,6 +10,24 @@ export type InternalModuleKey =
   | "kader"
   | "division_records";
 
+export type CmsSectionKey =
+  | "news"
+  | "events"
+  | "gallery"
+  | "structure"
+  | "branches"
+  | "profile"
+  | "library";
+
+export type UploadFolderKey =
+  | "galeri"
+  | "pengurus"
+  | "pc"
+  | "pr"
+  | "berita"
+  | "brand"
+  | "perpustakaan";
+
 export interface DivisionRecordMeta {
   recordType: string;
   menuLabel: string;
@@ -26,6 +44,9 @@ export interface RoleMetadata {
   zone: AppZone;
   defaultRoute: string;
   allowedModules: InternalModuleKey[];
+  cmsSections: CmsSectionKey[];
+  uploadFolders: UploadFolderKey[];
+  canManageMeetings: boolean;
   divisionRecord?: DivisionRecordMeta;
 }
 
@@ -36,7 +57,33 @@ export const ROLE_META: Record<UserRole, RoleMetadata> = {
     shortLabel: "Super Admin",
     zone: "admin",
     defaultRoute: "/admin",
-    allowedModules: ["proker", "disposisi", "arsip", "kas", "kader", "division_records"],
+    allowedModules: [
+      "proker",
+      "disposisi",
+      "arsip",
+      "kas",
+      "kader",
+      "division_records",
+    ],
+    cmsSections: [
+      "news",
+      "events",
+      "gallery",
+      "structure",
+      "branches",
+      "profile",
+      "library",
+    ],
+    uploadFolders: [
+      "galeri",
+      "pengurus",
+      "pc",
+      "pr",
+      "berita",
+      "brand",
+      "perpustakaan",
+    ],
+    canManageMeetings: true,
   },
   KETUA_UMUM: {
     role: "KETUA_UMUM",
@@ -44,7 +91,17 @@ export const ROLE_META: Record<UserRole, RoleMetadata> = {
     shortLabel: "Ketum",
     zone: "ketum",
     defaultRoute: "/ketum",
-    allowedModules: ["proker", "disposisi", "arsip", "kas", "kader", "division_records"],
+    allowedModules: [
+      "proker",
+      "disposisi",
+      "arsip",
+      "kas",
+      "kader",
+      "division_records",
+    ],
+    cmsSections: [],
+    uploadFolders: [],
+    canManageMeetings: false,
   },
   SEKRETARIS_UMUM: {
     role: "SEKRETARIS_UMUM",
@@ -53,6 +110,9 @@ export const ROLE_META: Record<UserRole, RoleMetadata> = {
     zone: "internal",
     defaultRoute: "/internal",
     allowedModules: ["proker", "disposisi", "arsip"],
+    cmsSections: [],
+    uploadFolders: [],
+    canManageMeetings: false,
   },
   BENDAHARA_1: {
     role: "BENDAHARA_1",
@@ -61,6 +121,9 @@ export const ROLE_META: Record<UserRole, RoleMetadata> = {
     zone: "internal",
     defaultRoute: "/internal",
     allowedModules: ["proker", "disposisi", "kas"],
+    cmsSections: [],
+    uploadFolders: [],
+    canManageMeetings: false,
   },
   BENDAHARA_2: {
     role: "BENDAHARA_2",
@@ -69,6 +132,9 @@ export const ROLE_META: Record<UserRole, RoleMetadata> = {
     zone: "internal",
     defaultRoute: "/internal",
     allowedModules: ["proker", "disposisi", "kas"],
+    cmsSections: [],
+    uploadFolders: [],
+    canManageMeetings: false,
   },
   BIDANG_ORGANISASI: {
     role: "BIDANG_ORGANISASI",
@@ -77,13 +143,22 @@ export const ROLE_META: Record<UserRole, RoleMetadata> = {
     zone: "internal",
     defaultRoute: "/internal",
     allowedModules: ["proker", "disposisi", "division_records"],
+    cmsSections: ["events", "branches"],
+    uploadFolders: ["pc", "pr"],
+    canManageMeetings: true,
     divisionRecord: {
       recordType: "MONITORING_PC",
       menuLabel: "Monitoring PC & PR",
       heading: "Monitoring Keaktifan Cabang & Ranting",
-      subtitle: "Catat status Musycab/Musyran, masa berlaku SK, dan jadwal pendampingan PC/PR.",
+      subtitle:
+        "Catat status Musycab/Musyran dan jadwal pendampingan PC/PR.",
       itemPlaceholder: "Contoh: Pendampingan Musycab PC IPM Comal",
-      statusOptions: ["AKTIF", "BUTUH_PENDAMPINGAN", "SEGERA_MUSYCAB", "SELESAI"],
+      statusOptions: [
+        "AKTIF",
+        "BUTUH_PENDAMPINGAN",
+        "SEGERA_MUSYCAB",
+        "SELESAI",
+      ],
     },
   },
   BIDANG_PERKADERAN: {
@@ -93,6 +168,9 @@ export const ROLE_META: Record<UserRole, RoleMetadata> = {
     zone: "internal",
     defaultRoute: "/internal",
     allowedModules: ["proker", "disposisi", "kader"],
+    cmsSections: ["branches"],
+    uploadFolders: ["pc", "pr"],
+    canManageMeetings: false,
   },
   BIDANG_KDI: {
     role: "BIDANG_KDI",
@@ -101,11 +179,15 @@ export const ROLE_META: Record<UserRole, RoleMetadata> = {
     zone: "internal",
     defaultRoute: "/internal",
     allowedModules: ["proker", "disposisi", "division_records"],
+    cmsSections: [],
+    uploadFolders: [],
+    canManageMeetings: false,
     divisionRecord: {
       recordType: "MATERI_DAKWAH",
       menuLabel: "Bank Materi & Dakwah",
       heading: "Bank Materi Kajian & Jadwal Dakwah Pelajar",
-      subtitle: "Kelola modul kajian keislaman, daftar pemateri/dai pelajar, dan agenda kajian rutin.",
+      subtitle:
+        "Kelola modul kajian keislaman, daftar pemateri/dai pelajar, dan agenda kajian rutin.",
       itemPlaceholder: "Contoh: Modul Kajian Ramadhan Pelajar Berkemajuan",
       statusOptions: ["SIAP_PAKAI", "TERJADWAL", "SELESAI"],
     },
@@ -117,12 +199,17 @@ export const ROLE_META: Record<UserRole, RoleMetadata> = {
     zone: "internal",
     defaultRoute: "/internal",
     allowedModules: ["proker", "disposisi", "division_records"],
+    cmsSections: ["library", "news"],
+    uploadFolders: ["perpustakaan", "berita"],
+    canManageMeetings: false,
     divisionRecord: {
       recordType: "LITERASI_PIP",
       menuLabel: "Repositori Literasi",
       heading: "Repositori Karya Tulis, Riset & Draf Opini",
-      subtitle: "Himpun naskah kajian ilmu pengetahuan, esai kader, dan draf tulisan untuk publikasi.",
-      itemPlaceholder: "Contoh: Esai Tantangan Literasi Digital Pelajar Pemalang",
+      subtitle:
+        "Himpun naskah kajian ilmu pengetahuan, esai kader, dan draf tulisan untuk publikasi.",
+      itemPlaceholder:
+        "Contoh: Esai Tantangan Literasi Digital Pelajar Pemalang",
       statusOptions: ["DRAF", "SIAP_TERBIT", "DIPUBLIKASIKAN"],
     },
   },
@@ -133,11 +220,15 @@ export const ROLE_META: Record<UserRole, RoleMetadata> = {
     zone: "internal",
     defaultRoute: "/internal",
     allowedModules: ["proker", "disposisi", "division_records"],
+    cmsSections: [],
+    uploadFolders: [],
+    canManageMeetings: false,
     divisionRecord: {
       recordType: "TALENTA_ASBO",
       menuLabel: "Direktori Bakat & Seni",
       heading: "Direktori Minat Bakat, Komunitas & Event",
-      subtitle: "Data talenta seni, budaya, olahraga kader dan rencana turnamen/pentas pelajar.",
+      subtitle:
+        "Data talenta seni, budaya, olahraga kader dan rencana turnamen/pentas pelajar.",
       itemPlaceholder: "Contoh: Tim Futsal Pelajar PC IPM Pemalang",
       statusOptions: ["AKTIF", "PERSIAPAN_EVENT", "ARSIP"],
     },
@@ -149,11 +240,15 @@ export const ROLE_META: Record<UserRole, RoleMetadata> = {
     zone: "internal",
     defaultRoute: "/internal",
     allowedModules: ["proker", "disposisi", "division_records"],
+    cmsSections: [],
+    uploadFolders: [],
+    canManageMeetings: false,
     divisionRecord: {
       recordType: "USAHA_PKK",
       menuLabel: "Unit Usaha & Kreatif",
       heading: "Log Kewirausahaan, Produk & Inkubasi Kreatif",
-      subtitle: "Kelola program merchandise IPM, pendataan wirausaha muda kader, dan laporan omzet.",
+      subtitle:
+        "Kelola program merchandise IPM, pendataan wirausaha muda kader, dan laporan omzet.",
       itemPlaceholder: "Contoh: Pre-Order Kaos Milad IPM Pemalang Batch 1",
       statusOptions: ["BERJALAN", "PRE_ORDER", "TERJUAL_HABIS", "RENCANA"],
     },
@@ -165,11 +260,15 @@ export const ROLE_META: Record<UserRole, RoleMetadata> = {
     zone: "internal",
     defaultRoute: "/internal",
     allowedModules: ["proker", "disposisi", "division_records"],
+    cmsSections: [],
+    uploadFolders: [],
+    canManageMeetings: false,
     divisionRecord: {
       recordType: "ANTREAN_MEDIA_TI",
       menuLabel: "Kalender & Antrean Media",
       heading: "Kalender Konten & Antrean Desain Publikasi",
-      subtitle: "Atur jadwal unggah media sosial, pamflet kegiatan bidang, dan aset publikasi digital.",
+      subtitle:
+        "Atur jadwal unggah media sosial, pamflet kegiatan bidang, dan aset publikasi digital.",
       itemPlaceholder: "Contoh: Pamflet & Reels Pembukaan Taruna Melati 1",
       statusOptions: ["ANTRIAN", "PROSES_DESAIN", "SIAP_POST", "TAYANG"],
     },
@@ -181,11 +280,15 @@ export const ROLE_META: Record<UserRole, RoleMetadata> = {
     zone: "internal",
     defaultRoute: "/internal",
     allowedModules: ["proker", "disposisi", "division_records"],
+    cmsSections: [],
+    uploadFolders: [],
+    canManageMeetings: false,
     divisionRecord: {
       recordType: "AKSI_HIJAU_LH",
       menuLabel: "Log Aksi Hijau",
       heading: "Dokumentasi Aksi Lingkungan & Eco-Ranting",
-      subtitle: "Catat kegiatan penanaman pohon, pengelolaan sampah pelajar, dan sekolah hijau.",
+      subtitle:
+        "Catat kegiatan penanaman pohon, pengelolaan sampah pelajar, dan sekolah hijau.",
       itemPlaceholder: "Contoh: Penanaman 200 Mangrove Pesisir Pemalang",
       statusOptions: ["TERJADWAL", "BERJALAN", "SELESAI"],
     },
@@ -239,4 +342,25 @@ export function canAccessInternalModule(
   mod: InternalModuleKey
 ): boolean {
   return ROLE_META[role]?.allowedModules.includes(mod) ?? false;
+}
+
+export function getAllowedCmsSections(role: UserRole): CmsSectionKey[] {
+  return ROLE_META[role]?.cmsSections ?? [];
+}
+
+export function canAccessCmsSection(
+  role: UserRole,
+  section: CmsSectionKey
+): boolean {
+  return ROLE_META[role]?.cmsSections.includes(section) ?? false;
+}
+
+export function canUploadToFolder(role: UserRole, folder: string): boolean {
+  return (
+    ROLE_META[role]?.uploadFolders.includes(folder as UploadFolderKey) ?? false
+  );
+}
+
+export function canAccessMeetingAttendance(role: UserRole): boolean {
+  return ROLE_META[role]?.canManageMeetings ?? false;
 }
